@@ -40,3 +40,16 @@ export async function createEvent(req: Request, res: Response): Promise<void> {
     throw error;
   }
 }
+
+/**
+ * GET /api/events  (any logged-in user)
+ * Returns the upcoming events: those whose date_time is later than now,
+ * soonest first. The comparison runs in the database (NOW()), so only
+ * upcoming rows are ever loaded.
+ */
+export async function listUpcomingEvents(_req: Request, res: Response): Promise<void> {
+  const { rows } = await pool.query<Event>(
+    "SELECT * FROM events WHERE date_time > NOW() ORDER BY date_time ASC"
+  );
+  res.status(200).json({ events: rows });
+}

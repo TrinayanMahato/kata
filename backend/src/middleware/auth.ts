@@ -10,14 +10,16 @@ export interface AuthRequest extends Request {
 }
 
 /**
- * Authorization middleware: authorize("admin") or authorize("user").
+ * Authorization middleware: authorize("admin"), authorize("user"), or
+ * authorize("user", "admin") for any logged-in user.
  * Reads the token from the "Authorization: Bearer <token>" header,
- * checks it was signed by us and has not expired, and checks the role.
+ * checks it was signed by us and has not expired, and checks the role
+ * is one of the allowed roles.
  *   - no token / bad or expired token -> 401 Unauthorized
  *   - valid token but wrong role      -> 403 Forbidden
  *   - otherwise attaches the user to req.user and calls next()
  */
-export function authorize(role: UserRole) {
+export function authorize(...roles: UserRole[]) {
   return (req: AuthRequest, res: Response, next: NextFunction): void => {
     const header = req.headers.authorization;
     const token = header?.startsWith("Bearer ") ? header.slice(7) : undefined;
@@ -35,8 +37,8 @@ export function authorize(role: UserRole) {
       return;
     }
 
-    if (payload.role !== role) {
-      res.status(403).json({ message: `Only ${role}s can do this` });
+    if (!roles.includes(payload.role)) {
+      res.status(403).json({ message: `Only ${roles.join(" or ")}s can do this` });
       return;
     }
 
