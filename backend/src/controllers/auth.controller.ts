@@ -1,0 +1,93 @@
+import { Request, Response } from "express";
+import bcrypt from "bcryptjs";
+import { pool } from "../utils/db";
+import { generateToken } from "../utils/jwt";
+import { User, PublicUser } from "../models/user.model";
+
+/**
+ * POST /admin/login  { email, password }
+ * Logs in an admin: finds an admin with this email, checks the password
+ * against the stored hash, and returns a signed token.
+ */
+export async function adminLogin(req: Request, res: Response): Promise<void> {
+  const { email, password } = req.body ?? {};
+  if (!email || !password) {
+    res.status(400).json({ message: "Email and password are required" });
+    return;
+  }
+
+  const { rows } = await pool.query<User>(
+    "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'admin'",
+    [email]
+  );
+  const admin = rows[0];
+
+  if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+    res.status(401).json({ message: "Invalid email or password" });
+    return;
+  }
+
+  const token = generateToken({ id: admin.id, role: admin.role });
+  res.status(200).json({ token });
+}
+
+/**
+ * POST /customer/login  { email, password }
+ * Logs in a customer: finds a customer with this email, checks the password
+ * against the stored hash, and returns a signed token.
+ */
+export async function customerLogin(req: Request, res: Response): Promise<void> {
+  const { email, password } = req.body ?? {};
+  if (!email || !password) {
+    res.status(400).json({ message: "Email and password are required" });
+    return;
+  }
+
+  const { rows } = await pool.query<User>(
+    "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'user'",
+    [email]
+  );
+  const customer = rows[0];
+
+  if (!customer || !(await bcrypt.compare(password, customer.password_hash))) {
+    res.status(401).json({ message: "Invalid email or password" });
+    return;
+  }
+
+  const token = generateToken({ id: customer.id, role: customer.role });
+  res.status(200).json({ token });
+}
+
+/**
+ * POST /signup  { name, email, phone, password }
+ * Registers a customer: hashes the password with bcrypt (only the hash
+ * is stored, never the password) and saves the user with role 'user'.
+ *   - a field missing              -> 400
+ *   - email already registered     -> 409
+ *   - saved                        -> 201 with the user (no password hash)
+ */
+export async function signup(req: Request, res: Response): Promise<void> {
+  const { name, email, phone, password } = req.body ?? {};
+  if (!name || !email || !phone || !password) {
+    res.status(400).json({ message: "Name, email, phone and password are required" });
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  try {
+    const { rows } = await pool.query<PublicUser>(
+      `INSERT INTO users (name, email, phone, password_hash, role)
+       VALUES ($1, LOWER($2), $3, $4, 'user')
+       RETURNING id, name, email, phone, role, created_at`,
+      [name, email, phone, passwordHash]
+    );
+    res.status(201).json({ user: rows[0] });
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") {
+      res.status(409).json({ message: "An account with this email already exists" });
+      return;
+    }
+    throw error;
+  }
+}
