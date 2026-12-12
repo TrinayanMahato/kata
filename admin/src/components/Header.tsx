@@ -3,7 +3,10 @@ import { Link, NavLink, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 
 /** Links shown in the admin header. */
-const NAV_ITEMS = [{ to: "/", label: "Dashboard" }];
+const NAV_ITEMS = [
+  { to: "/", label: "Dashboard" },
+  { to: "/bookings", label: "Bookings" },
+];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-sm font-medium transition ${
