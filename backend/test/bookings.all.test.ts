@@ -59,7 +59,7 @@ let raviId: string;
 let rockId: string;
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   raviId = await insertUser("Ravi", "ravi@x.com");
   const priyaId = await insertUser("Priya", "priya@x.com");
   rockId = await insertEvent("ROCK", "Rock Night");

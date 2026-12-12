@@ -30,7 +30,7 @@ async function search(query: Record<string, string>) {
 }
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   for (const e of EVENTS) {
     await pool.query(
       `INSERT INTO events (event_code, name, venue, category, date_time, price, total_seats, seats_available)
