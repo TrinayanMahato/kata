@@ -32,3 +32,6 @@ export const addSeatsSchema = z
   .strict();
 
 export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+
+/** A booking id in the URL must be a UUID. */
+export const bookingIdSchema = z.uuid({ message: "Invalid booking id" });

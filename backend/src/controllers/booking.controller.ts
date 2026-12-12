@@ -5,7 +5,7 @@ import { AuthRequest } from "../middleware/auth";
 import { Booking } from "../models/booking.model";
 import { Event } from "../models/event.model";
 import { eventIdSchema } from "../validators/event.validator";
-import { bookTicketsSchema, addSeatsSchema } from "../validators/booking.validator";
+import { bookTicketsSchema, addSeatsSchema, bookingIdSchema } from "../validators/booking.validator";
 
 /**
  * POST /api/events/:id/book  { "tickets": n }  (customers only)
@@ -195,4 +195,84 @@ export async function getMyBookings(req: AuthRequest, res: Response): Promise<vo
   );
 
   res.status(200).json({ bookings: rows });
+}
+
+/**
+ * POST /api/bookings/:id/cancel  (customers only)
+ * Cancelling does not delete the row: it sets status = 'cancelled' and
+ * cancelled_at = now, and gives the tickets back to the event.
+ *
+ *   1. validate the booking id, and the user (from the token) must exist;
+ *   2. in one transaction, lock the booking (FOR UPDATE, so two cancel
+ *      requests can't both succeed) and check that this user made it,
+ *      that it isn't cancelled yet and that its event hasn't started;
+ *   3. mark it cancelled and add its tickets back to seats_available.
+ *   - invalid booking id          -> 400
+ *   - event has already started   -> 400
+ *   - user no longer exists       -> 401
+ *   - booking made by someone else -> 403
+ *   - no booking with this id     -> 404
+ *   - already cancelled           -> 409
+ *   - cancelled                   -> 200 with the booking
+ */
+export async function cancelBooking(req: AuthRequest, res: Response): Promise<void> {
+  const idResult = bookingIdSchema.safeParse(req.params.id);
+  if (!idResult.success) {
+    res.status(400).json({ message: "Invalid booking id" });
+    return;
+  }
+  const bookingId = idResult.data;
+  const userId = req.user!.id;
+
+  const user = await pool.query("SELECT 1 FROM users WHERE id = $1", [userId]);
+  if (user.rows.length === 0) {
+    res.status(401).json({ message: "Your account no longer exists" });
+    return;
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    // Lock the booking row until this transaction ends.
+    const found = await client.query<Booking & { event_date_time: Date }>(
+      `SELECT b.*, e.date_time AS event_date_time
+         FROM bookings b
+         JOIN events e ON e.id = b.event_id
+        WHERE b.id = $1
+          FOR UPDATE OF b`,
+      [bookingId]
+    );
+    const booking = found.rows[0];
+
+    let refusal: { status: number; message: string } | null = null;
+    if (!booking) refusal = { status: 404, message: "Booking not found" };
+    else if (booking.user_id !== userId) refusal = { status: 403, message: "You can only cancel your own bookings" };
+    else if (booking.status === "cancelled") refusal = { status: 409, message: "This booking is already cancelled" };
+    else if (booking.event_date_time <= new Date())
+      refusal = { status: 400, message: "This event has already started; the booking can no longer be cancelled" };
+
+    if (refusal) {
+      await client.query("ROLLBACK");
+      res.status(refusal.status).json({ message: refusal.message });
+      return;
+    }
+
+    const { rows } = await client.query<Booking>(
+      `UPDATE bookings SET status = 'cancelled', cancelled_at = NOW() WHERE id = $1 RETURNING *`,
+      [bookingId]
+    );
+    await client.query("UPDATE events SET seats_available = seats_available + $1 WHERE id = $2", [
+      booking!.tickets,
+      booking!.event_id,
+    ]);
+
+    await client.query("COMMIT");
+    res.status(200).json({ booking: rows[0] });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
