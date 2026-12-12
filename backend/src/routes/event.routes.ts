@@ -12,8 +12,9 @@ const router = Router();
 
 router.post("/", authorize("admin"), createEvent);
 // "/search" must stay above any "/:id" route, or Express would treat "search" as an id.
-router.get("/search", authorize("user", "admin"), searchEvents);
-router.get("/", authorize("user", "admin"), listUpcomingEvents);
+// Browsing is public so visitors can see events before logging in; booking still needs a login.
+router.get("/search", searchEvents);
+router.get("/", listUpcomingEvents);
 router.put("/:id", authorize("admin"), updateEvent);
 router.delete("/:id", authorize("admin"), deleteEvent);
 
