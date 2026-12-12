@@ -40,6 +40,17 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
   return data as T;
 }
 
+/** Event search filters; empty values are left out of the query. */
+export interface SearchFilters {
+  name?: string;
+  venue?: string;
+  category?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  minPrice?: string;
+  maxPrice?: string;
+}
+
 /** One page of events: the API returns 10 at a time. */
 export interface EventPage {
   events: Event[];
@@ -62,7 +73,14 @@ export const api = {
     request<{ token: string }>("/auth/admin/login", { method: "POST", body: { email, password } }),
 
   /** Search with no filters: every event, past ones included, 10 per page. */
-  allEvents: (page = 1) => request<EventPage>(`/events/search?page=${page}`),
+  /** All events, past and upcoming, that match the filters (none = every event), 10 per page. */
+  allEvents: (filters: SearchFilters = {}, page = 1) => {
+    const query = new URLSearchParams(
+      Object.entries(filters).filter(([, value]) => value !== undefined && value !== "") as [string, string][]
+    );
+    query.set("page", String(page));
+    return request<EventPage>(`/events/search?${query}`);
+  },
   createEvent: (body: EventInput) => request<{ event: Event }>("/events", { method: "POST", body }),
   updateEvent: (id: string, body: Partial<EventInput>) =>
     request<{ event: Event }>(`/events/${id}`, { method: "PUT", body }),

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ApiError, api } from "../api/client";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError, api, type SearchFilters as Filters } from "../api/client";
 import { EventForm } from "../components/EventForm";
+import { SearchFilters } from "../components/SearchFilters";
 import { Alert, Badge, Button, EmptyState, Field, Input, Modal, PageHeader, Spinner } from "../components/ui";
 import { CATEGORY_STYLES, formatDateTime, formatPrice, hasStarted } from "../lib/format";
 import type { Event, EventInput } from "../types";
@@ -12,7 +13,10 @@ type Dialog =
   | { kind: "seats"; event: Event }
   | null;
 
-/** Admin-only page: all events (past and upcoming, 10 at a time) with create, edit, delete and add-seats. */
+/**
+ * Admin-only page: all events (past and upcoming, 10 at a time) with search
+ * and filters, and create, edit, delete and add-seats.
+ */
 export function AdminDashboard() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,11 +26,16 @@ export function AdminDashboard() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Filters of the last search; kept so Load more and reloads after an edit use them too. */
+  const filters = useRef<Filters>({});
+  const [isFiltered, setIsFiltered] = useState(false);
+  const [filterErrors, setFilterErrors] = useState<Record<string, string[]>>({});
+  const [searching, setSearching] = useState(false);
 
-  /** Loads the first 10 events again (search with no filters includes past events). */
+  /** Loads the first 10 events matching the current filters (no filters includes past events). */
   const load = useCallback(async () => {
     try {
-      const result = await api.allEvents(1);
+      const result = await api.allEvents(filters.current, 1);
       setEvents(result.events);
       setPage(1);
       setHasMore(result.hasMore);
@@ -41,6 +50,39 @@ export function AdminDashboard() {
     load();
   }, [load]);
 
+  /** Runs a search; only a valid search replaces the current filters. */
+  const search = async (next: Filters) => {
+    setSearching(true);
+    setError(null);
+    setNotice(null);
+    setFilterErrors({});
+    try {
+      const result = await api.allEvents(next, 1);
+      setEvents(result.events);
+      setPage(1);
+      setHasMore(result.hasMore);
+      filters.current = next;
+      setIsFiltered(Object.values(next).some((value) => value));
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFilterErrors(err.fieldErrors);
+        setError(err.message === "Validation failed" ? "Please check the highlighted filters." : err.message);
+      } else {
+        setError("Search failed. Please try again.");
+      }
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const clearFilters = () => {
+    setFilterErrors({});
+    setError(null);
+    filters.current = {};
+    setIsFiltered(false);
+    load();
+  };
+
   const done = async (message: string) => {
     setDialog(null);
     setError(null);
@@ -53,7 +95,7 @@ export function AdminDashboard() {
     setLoadingMore(true);
     try {
       const next = page + 1;
-      const result = await api.allEvents(next);
+      const result = await api.allEvents(filters.current, next);
       setEvents((shown) => [...shown, ...result.events]);
       setPage(next);
       setHasMore(result.hasMore);
@@ -72,6 +114,8 @@ export function AdminDashboard() {
         action={<Button onClick={() => setDialog({ kind: "create" })}>+ New event</Button>}
       />
 
+      <SearchFilters onSearch={search} onClear={clearFilters} errors={filterErrors} searching={searching} />
+
       {notice && (
         <div className="mb-6">
           <Alert kind="success">{notice}</Alert>
@@ -88,7 +132,11 @@ export function AdminDashboard() {
           <Spinner className="h-8 w-8" />
         </div>
       ) : events.length === 0 ? (
-        <EmptyState title="No events yet">Create your first event with the “New event” button.</EmptyState>
+        isFiltered ? (
+          <EmptyState title="No events match these filters">Try different filters, or clear them to see every event.</EmptyState>
+        ) : (
+          <EmptyState title="No events yet">Create your first event with the “New event” button.</EmptyState>
+        )
       ) : (
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
           <div className="overflow-x-auto">
