@@ -129,7 +129,7 @@ describe("GET /api/events/search: validation", () => {
   });
 });
 
-describe("GET /api/events/search: authentication", () => {
+describe("GET /api/events/search: access", () => {
   it("lets an admin search too", async () => {
     const res = await request(app)
       .get("/api/events/search")
@@ -139,8 +139,15 @@ describe("GET /api/events/search: authentication", () => {
     expect(res.body.events.map((e: { event_code: string }) => e.event_code)).toEqual(["HAMLET"]);
   });
 
-  it("rejects a search without a token (401)", async () => {
+  it("is public: a guest without a token can search", async () => {
     const res = await request(app).get("/api/events/search").query({ name: "rock" });
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
+    expect(res.body.events.map((e: { event_code: string }) => e.event_code)).toEqual(["ROCK"]);
+  });
+
+  it("still validates a guest's filters (400)", async () => {
+    const res = await request(app).get("/api/events/search").query({ minPrice: "-5" });
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toHaveProperty("minPrice");
   });
 });

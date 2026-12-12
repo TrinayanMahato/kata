@@ -65,10 +65,17 @@ describe("GET /api/events (list upcoming events)", () => {
     expect(res.body.events[0]).toHaveProperty("date_time");
   });
 
-  it("rejects a request without a token (401)", async () => {
+  it("is public: a guest without a token sees the upcoming events", async () => {
     const res = await request(app).get("/api/events");
 
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
+    expect(res.body.events.map((e: { event_code: string }) => e.event_code)).toEqual(["SOON", "LATER"]);
+  });
+
+  it("ignores an invalid token instead of rejecting the guest", async () => {
+    const res = await request(app).get("/api/events").set("Authorization", "Bearer not-a-real-token");
+
+    expect(res.status).toBe(200);
   });
 });
 
