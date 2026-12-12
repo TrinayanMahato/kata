@@ -1,5 +1,5 @@
 import { tokenStorage } from "../auth/token";
-import type { Booking, Event, EventInput } from "../types";
+import type { Booking, Event } from "../types";
 
 /** An error from the API, with the per-field messages zod returned (if any). */
 export class ApiError extends Error {
@@ -62,8 +62,6 @@ export const api = {
   // Auth
   customerLogin: (email: string, password: string) =>
     request<{ token: string }>("/auth/customer/login", { method: "POST", body: { email, password } }),
-  adminLogin: (email: string, password: string) =>
-    request<{ token: string }>("/auth/admin/login", { method: "POST", body: { email, password } }),
   signup: (body: { name: string; email: string; phone: string; password: string }) =>
     request<{ user: unknown }>("/auth/signup", { method: "POST", body }),
 
@@ -76,12 +74,6 @@ export const api = {
     query.set("page", String(page));
     return request<EventPage>(`/events/search?${query}`);
   },
-  createEvent: (body: EventInput) => request<{ event: Event }>("/events", { method: "POST", body }),
-  updateEvent: (id: string, body: Partial<EventInput>) =>
-    request<{ event: Event }>(`/events/${id}`, { method: "PUT", body }),
-  deleteEvent: (id: string) => request<{ event: Event }>(`/events/${id}`, { method: "DELETE" }),
-  addSeats: (id: string, seats: number) =>
-    request<{ event: Event }>(`/events/${id}/add-seats`, { method: "POST", body: { seats } }),
 
   // Bookings
   bookTickets: (eventId: string, tickets: number) =>

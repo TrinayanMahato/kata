@@ -19,7 +19,7 @@ export function decodeToken(token: string): TokenPayload | null {
   try {
     const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
     const payload = JSON.parse(atob(base64));
-    if ((payload.role !== "user" && payload.role !== "admin") || typeof payload.exp !== "number") return null;
+    if (payload.role !== "user" || typeof payload.exp !== "number") return null;
     return payload as TokenPayload;
   } catch {
     return null;

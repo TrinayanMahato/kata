@@ -108,7 +108,6 @@ export function Events() {
   };
 
   const bookButton = (event: Event) => {
-    if (role === "admin") return null;
     const soldOut = event.seats_available === 0;
     const started = hasStarted(event.date_time);
     // A guest goes to the login page first and comes back to this page afterwards.
@@ -125,13 +124,6 @@ export function Events() {
       <PageHeader
         title="Upcoming events"
         subtitle="Find something you'll love and book your seats in seconds."
-        action={
-          role === "admin" && (
-            <Link to="/admin">
-              <Button>Manage events</Button>
-            </Link>
-          )
-        }
       />
 
       <SearchFilters onSearch={search} onClear={clearFilters} errors={filterErrors} searching={searching} />

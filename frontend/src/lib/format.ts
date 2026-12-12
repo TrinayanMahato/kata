@@ -23,13 +23,6 @@ export function hasStarted(iso: string): boolean {
   return new Date(iso).getTime() <= Date.now();
 }
 
-/** ISO string -> value for <input type="datetime-local"> (local time, no seconds). */
-export function toDateTimeLocal(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 /** Label and (neutral) badge style for each category. */
 export const CATEGORY_STYLES: Record<Category, { badge: string; label: string }> = {
   concert: { badge: "bg-slate-100 text-slate-700", label: "Concert" },

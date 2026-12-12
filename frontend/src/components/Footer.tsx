@@ -12,7 +12,6 @@ export function Footer() {
         { to: "/", label: "Home" },
         { to: "/events", label: "Upcoming Events" },
         ...(role === "user" ? [{ to: "/my-bookings", label: "My Bookings" }] : []),
-        ...(role === "admin" ? [{ to: "/admin", label: "Admin Dashboard" }] : []),
       ],
     },
     {
@@ -25,7 +24,7 @@ export function Footer() {
     {
       title: "Account",
       links: role
-        ? [{ to: role === "admin" ? "/admin" : "/my-bookings", label: "My Account" }]
+        ? [{ to: "/my-bookings", label: "My Account" }]
         : [
             { to: "/login", label: "Log in" },
             { to: "/signup", label: "Create an account" },
