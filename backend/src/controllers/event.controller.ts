@@ -4,7 +4,9 @@ import { pool } from "../utils/db";
 import { Event } from "../models/event.model";
 import {
   createEventSchema,
+  listEventsSchema,
   searchEventsSchema,
+  PAGE_SIZE,
   eventIdSchema,
   updateEventSchema,
   UpdateEventInput,
@@ -48,16 +50,40 @@ export async function createEvent(req: Request, res: Response): Promise<void> {
 }
 
 /**
- * GET /api/events  (any logged-in user)
- * Returns the upcoming events: those whose date_time is later than now,
- * soonest first. The comparison runs in the database (NOW()), so only
- * upcoming rows are ever loaded.
+ * Sends one page of events. The query asked for PAGE_SIZE + 1 rows: if the
+ * extra row came back there is another page, and it is not sent.
  */
-export async function listUpcomingEvents(_req: Request, res: Response): Promise<void> {
+function sendPage(res: Response, rows: Event[], page: number): void {
+  res.status(200).json({
+    events: rows.slice(0, PAGE_SIZE),
+    page,
+    pageSize: PAGE_SIZE,
+    hasMore: rows.length > PAGE_SIZE,
+  });
+}
+
+/**
+ * GET /api/events?page=  (public)
+ * Returns the upcoming events (date_time later than now), soonest first,
+ * 10 per page. The filtering and paging run in the database (NOW(), LIMIT,
+ * OFFSET), so only the rows for the requested page are ever loaded.
+ */
+export async function listUpcomingEvents(req: Request, res: Response): Promise<void> {
+  const result = listEventsSchema.safeParse(req.query);
+  if (!result.success) {
+    res.status(400).json({
+      message: "Validation failed",
+      errors: z.flattenError(result.error).fieldErrors,
+    });
+    return;
+  }
+
+  const { page } = result.data;
   const { rows } = await pool.query<Event>(
-    "SELECT * FROM events WHERE date_time > NOW() ORDER BY date_time ASC"
+    "SELECT * FROM events WHERE date_time > NOW() ORDER BY date_time ASC, id ASC LIMIT $1 OFFSET $2",
+    [PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
   );
-  res.status(200).json({ events: rows });
+  sendPage(res, rows, page);
 }
 
 /** Escapes the LIKE wildcards % and _ (and the escape character itself) so they match literally. */
@@ -68,8 +94,8 @@ function escapeLike(text: string): string {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * GET /api/events/search?name=&venue=&category=&dateFrom=&dateTo=&minPrice=&maxPrice=
- * (any logged-in user)
+ * GET /api/events/search?name=&venue=&category=&dateFrom=&dateTo=&minPrice=&maxPrice=&page=
+ * (public)
  *
  * Validates the query parameters with zod, then builds the WHERE clause
  * from only the filters that were given. User input never goes into the
@@ -81,7 +107,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  *   dateFrom / dateTo  -> date_time inside the range; a plain dateTo
  *                         (YYYY-MM-DD) includes that whole day (UTC)
  *   minPrice/maxPrice  -> price inside the range, inclusive
- * Results are sorted soonest first.
+ * Results are sorted soonest first, 10 per page (?page=2 for the next 10).
  */
 export async function searchEvents(req: Request, res: Response): Promise<void> {
   const result = searchEventsSchema.safeParse(req.query);
@@ -93,7 +119,7 @@ export async function searchEvents(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const { name, venue, category, dateFrom, dateTo, minPrice, maxPrice } = result.data;
+  const { name, venue, category, dateFrom, dateTo, minPrice, maxPrice, page } = result.data;
   const conditions: string[] = [];
   const values: unknown[] = [];
 
@@ -116,12 +142,15 @@ export async function searchEvents(req: Request, res: Response): Promise<void> {
   if (maxPrice !== undefined) addFilter("price <= ?", maxPrice);
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  values.push(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE);
+  const limit = `$${values.length - 1}`;
+  const offset = `$${values.length}`;
   const { rows } = await pool.query<Event>(
-    `SELECT * FROM events ${where} ORDER BY date_time ASC`,
+    `SELECT * FROM events ${where} ORDER BY date_time ASC, id ASC LIMIT ${limit} OFFSET ${offset}`,
     values
   );
 
-  res.status(200).json({ events: rows });
+  sendPage(res, rows, page);
 }
 
 /** Which database column each updatable request field writes to. */
