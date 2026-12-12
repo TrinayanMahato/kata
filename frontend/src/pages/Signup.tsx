@@ -20,9 +20,8 @@ export function Signup() {
     setLoading(true);
     setError(null);
     try {
-      await api.signup(form);
-      const { token } = await api.customerLogin(form.email, form.password);
-      login(token);
+      const { token, user } = await api.signup(form);
+      login(token, user);
       navigate("/events", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not reach the server. Please try again.");
