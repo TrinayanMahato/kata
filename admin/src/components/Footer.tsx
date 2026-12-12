@@ -5,7 +5,10 @@ export function Footer() {
   const columns = [
     {
       title: "Admin portal",
-      links: [{ to: "/", label: "Dashboard" }],
+      links: [
+        { to: "/", label: "Dashboard" },
+        { to: "/bookings", label: "Bookings" },
+      ],
     },
   ];
 
@@ -18,7 +21,7 @@ export function Footer() {
             <span className="text-xl font-extrabold tracking-tight text-white">Kata</span>
           </Link>
           <p className="mt-4 text-sm leading-6 text-slate-400">
-            Admin portal for managing events: create, edit and delete events and add seats.
+            Admin portal for managing events and seeing every booking.
           </p>
         </div>
 

@@ -18,6 +18,19 @@ export interface Event {
   seats_available: number;
 }
 
+/** A booking as GET /api/bookings returns it: with who booked and which event. */
+export interface Booking {
+  id: string;
+  tickets: number;
+  unit_price: string;
+  total_price: string;
+  status: "confirmed" | "cancelled";
+  booked_at: string;
+  cancelled_at: string | null;
+  user: { id: string; name: string; email: string };
+  event: Pick<Event, "id" | "event_code" | "name" | "venue" | "category" | "date_time">;
+}
+
 /** Body sent to create or update an event. */
 export interface EventInput {
   eventCode: string;

@@ -1,5 +1,5 @@
 import { tokenStorage } from "../auth/token";
-import type { Event, EventInput } from "../types";
+import type { Booking, Event, EventInput } from "../types";
 
 /** An error from the API, with the per-field messages zod returned (if any). */
 export class ApiError extends Error {
@@ -48,6 +48,14 @@ export interface EventPage {
   hasMore: boolean;
 }
 
+/** One page of bookings: the API returns 10 at a time. */
+export interface BookingPage {
+  bookings: Booking[];
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
 /** The backend calls the admin portal uses. */
 export const api = {
   adminLogin: (email: string, password: string) =>
@@ -61,4 +69,7 @@ export const api = {
   deleteEvent: (id: string) => request<{ event: Event }>(`/events/${id}`, { method: "DELETE" }),
   addSeats: (id: string, seats: number) =>
     request<{ event: Event }>(`/events/${id}/add-seats`, { method: "POST", body: { seats } }),
+
+  /** Every customer's bookings, newest first, 10 per page. */
+  allBookings: (page = 1) => request<BookingPage>(`/bookings?page=${page}`),
 };
