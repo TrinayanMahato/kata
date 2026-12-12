@@ -34,7 +34,8 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
 /**
  * POST /api/auth/login  { email, password }
  * Logs in a customer: finds a customer with this email, checks the password
- * against the stored hash, and returns a signed token.
+ * against the stored hash, and returns a signed token with the customer's
+ * id, name and email: { token, user: { id, name, email } }.
  */
 export async function customerLogin(req: Request, res: Response): Promise<void> {
   const { email, password } = req.body ?? {};
@@ -55,7 +56,7 @@ export async function customerLogin(req: Request, res: Response): Promise<void> 
   }
 
   const token = generateToken({ id: customer.id, role: customer.role });
-  res.status(200).json({ token });
+  res.status(200).json({ token, user: { id: customer.id, name: customer.name, email: customer.email } });
 }
 
 /**
@@ -64,7 +65,8 @@ export async function customerLogin(req: Request, res: Response): Promise<void> 
  * is stored, never the password) and saves the user with role 'user'.
  *   - a field missing              -> 400
  *   - email already registered     -> 409
- *   - saved                        -> 201 with the user (no password hash)
+ *   - saved                        -> 201 with { token, user: { id, name, email } },
+ *                                     so the customer is logged in straight away
  */
 export async function register(req: Request, res: Response): Promise<void> {
   const { name, email, phone, password } = req.body ?? {};
@@ -79,10 +81,12 @@ export async function register(req: Request, res: Response): Promise<void> {
     const { rows } = await pool.query<PublicUser>(
       `INSERT INTO users (name, email, phone, password_hash, role)
        VALUES ($1, LOWER($2), $3, $4, 'user')
-       RETURNING id, name, email, phone, role, created_at`,
+       RETURNING id, name, email, role`,
       [name, email, phone, passwordHash]
     );
-    res.status(201).json({ user: rows[0] });
+    const customer = rows[0];
+    const token = generateToken({ id: customer.id, role: customer.role });
+    res.status(201).json({ token, user: { id: customer.id, name: customer.name, email: customer.email } });
   } catch (error) {
     if ((error as { code?: string }).code === "23505") {
       res.status(409).json({ message: "An account with this email already exists" });
