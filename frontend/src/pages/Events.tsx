@@ -115,7 +115,7 @@ export function Events() {
     const onClick = () => (role === "user" ? setBooking(event) : navigate("/login", { state: { from: location.pathname } }));
     return (
       <Button className="w-full" disabled={soldOut || started} onClick={onClick}>
-        {started ? "Event has started" : soldOut ? "Sold out" : role === "user" ? "Book tickets" : "Log in to book"}
+        {started ? "Event has started" : soldOut ? "Sold out" : role === "user" ? "Book tickets" : "Book"}
       </Button>
     );
   };
