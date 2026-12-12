@@ -1,4 +1,4 @@
-import { tokenStorage } from "../auth/token";
+import { tokenStorage, type AuthUser } from "../auth/token";
 import type { Booking, Event } from "../types";
 
 /** An error from the API, with the per-field messages zod returned (if any). */
@@ -61,9 +61,9 @@ export interface EventPage {
 export const api = {
   // Auth
   customerLogin: (email: string, password: string) =>
-    request<{ token: string }>("/auth/login", { method: "POST", body: { email, password } }),
+    request<{ token: string; user: AuthUser }>("/auth/login", { method: "POST", body: { email, password } }),
   signup: (body: { name: string; email: string; phone: string; password: string }) =>
-    request<{ user: unknown }>("/auth/register", { method: "POST", body }),
+    request<{ token: string; user: AuthUser }>("/auth/register", { method: "POST", body }),
 
   // Events
   upcomingEvents: (page = 1) => request<EventPage>(`/events?page=${page}`),

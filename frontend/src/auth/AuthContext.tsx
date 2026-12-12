@@ -1,44 +1,57 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { setUnauthorizedHandler } from "../api/client";
 import type { Role } from "../types";
-import { decodeToken, isExpired, tokenStorage, type TokenPayload } from "./token";
+import { decodeToken, isExpired, tokenStorage, userStorage, type AuthUser, type TokenPayload } from "./token";
+
+/** The logged-in customer: id, role and expiry from the JWT, name and email from the login response. */
+export type SessionUser = TokenPayload & AuthUser;
 
 interface AuthState {
-  /** The logged-in user (id and role from the JWT), or null when logged out. */
-  user: TokenPayload | null;
+  /** The logged-in customer, or null when logged out. */
+  user: SessionUser | null;
   role: Role | null;
   isAuthenticated: boolean;
-  /** Stores the token returned by the login endpoint and returns the role inside it. */
-  login: (token: string) => Role;
+  /** Stores the token and the customer's details from login or sign-up, and returns the role. */
+  login: (token: string, details: AuthUser) => Role;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/** Reads a saved token, dropping it if it is malformed or expired. */
-function loadUser(): TokenPayload | null {
+/**
+ * Reads the saved token and details from sessionStorage. Both are dropped
+ * if the token is malformed or expired, or the details are missing or
+ * belong to a different user.
+ */
+function loadUser(): SessionUser | null {
+  localStorage.removeItem("kata.token"); // older versions kept the token here
   const token = tokenStorage.get();
   const payload = token ? decodeToken(token) : null;
-  if (!payload || isExpired(payload)) {
+  const details = userStorage.get();
+  if (!payload || isExpired(payload) || !details || details.id !== payload.id) {
     tokenStorage.clear();
+    userStorage.clear();
     return null;
   }
-  return payload;
+  return { ...payload, name: details.name, email: details.email };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<TokenPayload | null>(loadUser);
+  const [user, setUser] = useState<SessionUser | null>(loadUser);
 
   const logout = useCallback(() => {
     tokenStorage.clear();
+    userStorage.clear();
     setUser(null);
   }, []);
 
-  const login = useCallback((token: string) => {
+  const login = useCallback((token: string, details: AuthUser) => {
     const payload = decodeToken(token);
-    if (!payload) throw new Error("The server returned an invalid token");
+    if (!payload || details.id !== payload.id) throw new Error("The server returned an invalid token");
+    const stored: AuthUser = { id: details.id, name: details.name, email: details.email };
     tokenStorage.set(token);
-    setUser(payload);
+    userStorage.set(stored);
+    setUser({ ...payload, name: stored.name, email: stored.email });
     return payload.role;
   }, []);
 
