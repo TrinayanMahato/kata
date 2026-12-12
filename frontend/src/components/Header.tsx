@@ -13,6 +13,7 @@ interface NavItem {
 
 /** Links shown in the header, filtered by the logged-in user's role. */
 const NAV_ITEMS: NavItem[] = [
+  { to: "/", label: "Home", show: "all" },
   { to: "/events", label: "Events", show: "all" },
   { to: "/my-bookings", label: "My Bookings", show: ["user"] },
   { to: "/about", label: "About Us", show: "all" },
@@ -55,7 +56,7 @@ export function Header() {
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} className={linkClass}>
+            <NavLink key={item.to} to={item.to} end={item.to === "/"} className={linkClass}>
               {item.label}
             </NavLink>
           ))}
@@ -102,7 +103,7 @@ export function Header() {
       {menuOpen && (
         <nav className="space-y-1 border-t border-stone-200 px-4 pb-4 pt-2 md:hidden" aria-label="Mobile">
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} className={(s) => `block ${linkClass(s)}`} onClick={() => setMenuOpen(false)}>
+            <NavLink key={item.to} to={item.to} end={item.to === "/"} className={(s) => `block ${linkClass(s)}`} onClick={() => setMenuOpen(false)}>
               {item.label}
             </NavLink>
           ))}
