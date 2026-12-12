@@ -5,7 +5,7 @@ import { generateToken } from "../utils/jwt";
 import { User, PublicUser } from "../models/user.model";
 
 /**
- * POST /admin/login  { email, password }
+ * POST /api/auth/admin/login  { email, password }
  * Logs in an admin: finds an admin with this email, checks the password
  * against the stored hash, and returns a signed token.
  */
@@ -32,7 +32,7 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
 }
 
 /**
- * POST /customer/login  { email, password }
+ * POST /api/auth/login  { email, password }
  * Logs in a customer: finds a customer with this email, checks the password
  * against the stored hash, and returns a signed token.
  */
@@ -59,14 +59,14 @@ export async function customerLogin(req: Request, res: Response): Promise<void> 
 }
 
 /**
- * POST /signup  { name, email, phone, password }
+ * POST /api/auth/register  { name, email, phone, password }
  * Registers a customer: hashes the password with bcrypt (only the hash
  * is stored, never the password) and saves the user with role 'user'.
  *   - a field missing              -> 400
  *   - email already registered     -> 409
  *   - saved                        -> 201 with the user (no password hash)
  */
-export async function signup(req: Request, res: Response): Promise<void> {
+export async function register(req: Request, res: Response): Promise<void> {
   const { name, email, phone, password } = req.body ?? {};
   if (!name || !email || !phone || !password) {
     res.status(400).json({ message: "Name, email, phone and password are required" });
