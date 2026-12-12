@@ -20,3 +20,42 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+/** Query-string values arrive as text; an empty value (e.g. ?name=) counts as "not given". */
+const optionalParam = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
+const searchText = z.string().trim().min(1).max(200);
+
+/** A plain date (2027-03-15) or a full ISO date-time (2027-03-15T19:30:00Z). */
+const dateParam = z.union([z.iso.date(), z.iso.datetime({ offset: true })], {
+  message: "Must be a date (YYYY-MM-DD) or an ISO date-time",
+});
+
+const priceParam = z.coerce
+  .number({ message: "Must be a number" })
+  .min(0, "Cannot be negative");
+
+/** Rules for the query parameters of GET /api/events/search. Every filter is optional. */
+export const searchEventsSchema = z
+  .object({
+    name: optionalParam(searchText),
+    venue: optionalParam(searchText),
+    category: optionalParam(
+      z.enum(EVENT_CATEGORIES, { message: `Category must be one of: ${EVENT_CATEGORIES.join(", ")}` })
+    ),
+    dateFrom: optionalParam(dateParam),
+    dateTo: optionalParam(dateParam),
+    minPrice: optionalParam(priceParam),
+    maxPrice: optionalParam(priceParam),
+  })
+  .superRefine((query, ctx) => {
+    if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice) {
+      ctx.addIssue({ code: "custom", path: ["minPrice"], message: "minPrice cannot be greater than maxPrice" });
+    }
+    if (query.dateFrom && query.dateTo && new Date(query.dateFrom) > new Date(query.dateTo)) {
+      ctx.addIssue({ code: "custom", path: ["dateFrom"], message: "dateFrom cannot be after dateTo" });
+    }
+  });
+
+export type SearchEventsQuery = z.infer<typeof searchEventsSchema>;
