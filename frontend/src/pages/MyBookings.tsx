@@ -78,12 +78,12 @@ export function MyBookings() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-20 text-brand-600">
+        <div className="flex justify-center py-20 text-brand-500">
           <Spinner className="h-8 w-8" />
         </div>
       ) : bookings.length === 0 ? (
         <EmptyState title="You haven't booked anything yet">
-          <Link to="/events" className="font-semibold text-brand-600 hover:underline">
+          <Link to="/events" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
             Find an event
           </Link>
         </EmptyState>
@@ -95,36 +95,36 @@ export function MyBookings() {
             return (
               <li
                 key={b.id}
-                className={`flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:flex-row sm:items-center ${
+                className={`flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:flex-row sm:items-center ${
                   cancelled ? "opacity-70" : ""
                 }`}
               >
-                <div className={`h-16 w-1.5 shrink-0 rounded-full ${cancelled ? "bg-slate-300" : "bg-brand-600"} max-sm:hidden`} />
+                <div className={`h-16 w-1.5 shrink-0 rounded-full ${cancelled ? "bg-stone-300" : "bg-brand-400"} max-sm:hidden`} />
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-semibold text-slate-900">{b.event.name}</h2>
+                    <h2 className="text-lg font-semibold text-stone-900">{b.event.name}</h2>
                     {cancelled ? (
-                      <Badge className="bg-slate-200 text-slate-600">Cancelled</Badge>
+                      <Badge className="bg-stone-200 text-stone-600">Cancelled</Badge>
                     ) : started ? (
-                      <Badge className="bg-slate-100 text-slate-600">Event started</Badge>
+                      <Badge className="bg-stone-100 text-stone-600">Event started</Badge>
                     ) : (
-                      <Badge className="bg-emerald-100 text-emerald-700">Confirmed</Badge>
+                      <Badge className="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">Confirmed</Badge>
                     )}
                   </div>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-stone-500">
                     {formatDateTime(b.event.date_time)} · {b.event.venue}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-stone-400">
                     Booked {formatDateTime(b.booked_at)}
                     {b.cancelled_at && ` · Cancelled ${formatDateTime(b.cancelled_at)}`}
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-6 sm:justify-end">
                   <div className="text-right">
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-stone-500">
                       {b.tickets} × {formatPrice(b.unit_price)}
                     </p>
-                    <p className="text-lg font-bold text-slate-900">{formatPrice(b.total_price)}</p>
+                    <p className="text-lg font-bold text-stone-900">{formatPrice(b.total_price)}</p>
                   </div>
                   {canCancel(b) && (
                     <Button variant="secondary" onClick={() => setToCancel(b)} className="text-rose-600">
@@ -140,7 +140,7 @@ export function MyBookings() {
 
       {toCancel && (
         <Modal title="Cancel this booking?" onClose={() => setToCancel(null)}>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-stone-600">
             You'll give up {toCancel.tickets} ticket{toCancel.tickets > 1 ? "s" : ""} for <strong>{toCancel.event.name}</strong>.
             The seats go back on sale.
           </p>

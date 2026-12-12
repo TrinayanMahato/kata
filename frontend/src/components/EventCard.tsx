@@ -12,23 +12,23 @@ export function EventCard({ event, footer }: { event: Event; footer?: ReactNode 
   const fillPercent = event.total_seats > 0 ? Math.round(((event.total_seats - event.seats_available) / event.total_seats) * 100) : 100;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 transition hover:shadow-md hover:ring-slate-300">
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
+    <article className="group flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-stone-200 transition hover:shadow-md hover:ring-stone-300">
+      <div className="flex items-start justify-between gap-4 border-b border-stone-100 p-5">
         <div>
           <Badge className={style.badge}>{style.label}</Badge>
-          <p className="mt-2 font-mono text-xs text-slate-400">{event.event_code}</p>
+          <p className="mt-2 font-mono text-xs text-stone-400">{event.event_code}</p>
         </div>
-        <div className="w-14 shrink-0 overflow-hidden rounded-lg text-center ring-1 ring-slate-200">
-          <div className="bg-brand-600 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+        <div className="w-14 shrink-0 overflow-hidden rounded-lg text-center ring-1 ring-brand-100">
+          <div className="bg-brand-50 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700">
             {date.toLocaleString("en-IN", { month: "short" })}
           </div>
-          <div className="py-1 text-xl font-bold leading-none text-slate-900">{date.getDate()}</div>
+          <div className="py-1 text-xl font-semibold leading-none text-stone-800">{date.getDate()}</div>
         </div>
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-lg font-bold leading-snug text-slate-900">{event.name}</h3>
-        <dl className="mt-3 space-y-1.5 text-sm text-slate-600">
+        <h3 className="text-lg font-semibold leading-snug text-stone-800">{event.name}</h3>
+        <dl className="mt-3 space-y-1.5 text-sm text-stone-600">
           <div className="flex gap-2">
             <dt className="sr-only">When</dt>
                         <dd>{formatDateTime(event.date_time)}</dd>
@@ -40,26 +40,26 @@ export function EventCard({ event, footer }: { event: Event; footer?: ReactNode 
         </dl>
 
         <div className="mt-4">
-          <div className="flex justify-between text-xs text-slate-500">
+          <div className="flex justify-between text-xs text-stone-500">
             <span>
               {soldOut ? "Sold out" : `${event.seats_available} of ${event.total_seats} seats left`}
             </span>
             <span>{fillPercent}% booked</span>
           </div>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100">
             <div
-              className={`h-full rounded-full ${soldOut || fillPercent > 80 ? "bg-brand-600" : "bg-slate-400"}`}
+              className={`h-full rounded-full ${soldOut || fillPercent > 80 ? "bg-brand-500" : "bg-brand-300"}`}
               style={{ width: `${fillPercent}%` }}
             />
           </div>
         </div>
 
-        <div className="mt-5 flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
+        <div className="mt-5 flex items-end justify-between gap-3 border-t border-stone-100 pt-4">
           <div>
-            <p className="text-xs text-slate-500">per ticket</p>
-            <p className="text-xl font-bold text-slate-900">{formatPrice(event.price)}</p>
+            <p className="text-xs text-stone-500">per ticket</p>
+            <p className="text-xl font-bold text-stone-900">{formatPrice(event.price)}</p>
           </div>
-          {started && <Badge className="bg-slate-100 text-slate-600">Started</Badge>}
+          {started && <Badge className="bg-stone-100 text-stone-600">Started</Badge>}
         </div>
         {footer && <div className="mt-4">{footer}</div>}
       </div>
