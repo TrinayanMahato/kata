@@ -5,19 +5,23 @@ import { Alert, Button, Field, Input, PageHeader } from "../components/ui";
 export function About() {
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="About us" subtitle="Making it simple to get to the events you care about." />
+      <h1 className="mb-6 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+        We help people turn events into moments they share.
+      </h1>
       <div className="space-y-5 text-base leading-7 text-stone-600">
         <p>
-          Kata is an event ticket booking platform for concerts, conferences, sports and theatre. Customers can find an
-          event, choose how many tickets they need and manage their bookings in one place.
+          Kata started with a simple idea: the best memories are made in a crowd. A concert with old friends, a match
+          with the whole gang, a conference where you meet your next collaborator. Getting there should be the easy
+          part.
         </p>
         <p>
-          Organisers manage their events from the admin dashboard: create and edit events, add seats when demand is
-          high, and remove events that are no longer running.
+          So we made booking simple and social. Browse what&apos;s happening across concerts, conferences, sports and
+          theatre, pick as many seats as your group needs, and see all your plans in one place. If plans change, cancel
+          any time before the event starts and the seats go back for someone else to enjoy.
         </p>
         <p>
-          Every booking is checked on the server: seats can never be oversold, prices are fixed at the moment you book,
-          and you can cancel any time before the event starts.
+          Behind the scenes, organisers keep every event up to date and add seats when demand grows. Every booking is
+          checked on our servers, so seats are never oversold and the price you see is the price you pay.
         </p>
       </div>
     </div>
