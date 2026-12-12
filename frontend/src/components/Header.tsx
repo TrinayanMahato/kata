@@ -15,7 +15,6 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: "/events", label: "Events", show: "all" },
   { to: "/my-bookings", label: "My Bookings", show: ["user"] },
-  { to: "/admin", label: "Admin Dashboard", show: ["admin"] },
   { to: "/about", label: "About Us", show: "all" },
   { to: "/contact", label: "Contact Us", show: "all" },
 ];
@@ -65,9 +64,7 @@ export function Header() {
         <div className="hidden items-center gap-3 md:flex">
           {role ? (
             <>
-              <Badge className={role === "admin" ? "bg-brand-50 text-brand-700 ring-1 ring-brand-100" : "bg-slate-100 text-slate-700"}>
-                {role === "admin" ? "Admin" : "Customer"}
-              </Badge>
+              <Badge className="bg-slate-100 text-slate-700">Customer</Badge>
               <button
                 onClick={handleLogout}
                 className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
@@ -111,7 +108,7 @@ export function Header() {
           ))}
           {role ? (
             <button onClick={handleLogout} className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">
-              Log out ({role === "admin" ? "Admin" : "Customer"})
+              Log out
             </button>
           ) : (
             <>

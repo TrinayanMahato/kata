@@ -2,7 +2,6 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { AuthProvider } from "./auth/AuthContext";
 import { RedirectIfLoggedIn, RequireRole } from "./auth/RequireRole";
 import { Layout } from "./components/Layout";
-import { AdminDashboard } from "./pages/AdminDashboard";
 import { Events } from "./pages/Events";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
@@ -11,10 +10,11 @@ import { Signup } from "./pages/Signup";
 import { About, Contact, NotFound, Unauthorized } from "./pages/StaticPages";
 
 /**
+ * Customer site. Admins use the separate admin portal (admin/).
+ *
  * Routes and who may open them:
  *   public:            /, /events, /about, /contact, /login, /signup
  *   customer only:     /my-bookings
- *   admin only:        /admin
  */
 export default function App() {
   return (
@@ -35,9 +35,6 @@ export default function App() {
             <Route path="events" element={<Events />} />
             <Route element={<RequireRole roles={["user"]} />}>
               <Route path="my-bookings" element={<MyBookings />} />
-            </Route>
-            <Route element={<RequireRole roles={["admin"]} />}>
-              <Route path="admin" element={<AdminDashboard />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
