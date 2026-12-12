@@ -22,7 +22,7 @@ export const createEventSchema = z.object({
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
 /** Query-string values arrive as text; an empty value (e.g. ?name=) counts as "not given". */
-const optionalParam = <T extends z.ZodType>(schema: T) =>
+export const optionalParam = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
 
 const searchText = z.string().trim().min(1).max(200);

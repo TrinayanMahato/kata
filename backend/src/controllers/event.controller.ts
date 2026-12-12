@@ -87,7 +87,7 @@ export async function listUpcomingEvents(req: Request, res: Response): Promise<v
 }
 
 /** Escapes the LIKE wildcards % and _ (and the escape character itself) so they match literally. */
-function escapeLike(text: string): string {
+export function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, "\\$&");
 }
 
