@@ -56,7 +56,7 @@ let rockId: string;
 let techId: string;
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   raviId = await insertUser("ravi@x.com");
   otherId = await insertUser("other@x.com");
   raviToken = generateToken({ id: raviId, role: "user" });

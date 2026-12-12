@@ -21,7 +21,7 @@ async function insertEvent(eventCode: string, daysFromNow: number): Promise<void
 }
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
 });
 
 afterAll(async () => {

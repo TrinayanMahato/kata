@@ -27,7 +27,7 @@ async function countEvents(): Promise<number> {
 }
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
 });
 
 afterAll(async () => {

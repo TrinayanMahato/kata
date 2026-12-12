@@ -56,7 +56,7 @@ let eventId: string;
 let bookingId: string;
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   const raviId = await insertUser("ravi@x.com");
   const otherId = await insertUser("other@x.com");
   raviToken = generateToken({ id: raviId, role: "user" });

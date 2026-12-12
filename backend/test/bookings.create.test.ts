@@ -40,7 +40,7 @@ function book(eventId: string, body: object, token = customerToken) {
 }
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   const { rows } = await pool.query(
     `INSERT INTO users (name, email, password_hash) VALUES ('Ravi', 'ravi@x.com', 'hash') RETURNING id`
   );

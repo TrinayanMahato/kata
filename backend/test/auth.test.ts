@@ -16,7 +16,7 @@ const adminLogin = (body: object) => request(app).post("/api/auth/admin/login").
 const roleIn = (token: string) => (jwt.decode(token) as { role: string }).role;
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   const hash = await bcrypt.hash("Admin@123", 10);
   await pool.query(
     "INSERT INTO users (name, email, phone, password_hash, role) VALUES ('Asha', 'admin@x.com', '9000000000', $1, 'admin')",
