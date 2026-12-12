@@ -33,9 +33,9 @@ export function Signup() {
 
   return (
     <div className="mx-auto max-w-md">
-      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-        <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
-        <p className="mt-1 text-sm text-slate-500">It takes a minute, then you can start booking.</p>
+      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-stone-200">
+        <h1 className="text-2xl font-bold text-stone-900">Create your account</h1>
+        <p className="mt-1 text-sm text-stone-500">It takes a minute, then you can start booking.</p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           {error && <Alert>{error}</Alert>}
@@ -56,9 +56,9 @@ export function Signup() {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-500">
+        <p className="mt-6 text-center text-sm text-stone-500">
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-brand-600 hover:underline">
+          <Link to="/login" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
             Log in
           </Link>
         </p>

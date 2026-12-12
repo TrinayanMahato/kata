@@ -49,7 +49,7 @@ export function BookTicketsDialog({
   ];
 
   const stepButton =
-    "grid h-10 w-10 place-items-center text-lg text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent";
+    "grid h-10 w-10 place-items-center text-lg text-stone-600 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:text-stone-300 disabled:hover:bg-transparent";
 
   return (
     <Modal
@@ -65,18 +65,18 @@ export function BookTicketsDialog({
         </>
       }
     >
-      <div className="rounded-lg border border-slate-200">
-        <div className="border-b border-slate-200 px-4 py-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+      <div className="rounded-lg border border-stone-200">
+        <div className="border-b border-stone-200 px-4 py-3">
+          <p className="text-xs font-medium uppercase tracking-wide text-stone-500">
             {CATEGORY_STYLES[event.category].label}
           </p>
-          <p className="mt-0.5 text-base font-semibold text-slate-900">{event.name}</p>
+          <p className="mt-0.5 text-base font-semibold text-stone-900">{event.name}</p>
         </div>
-        <dl className="divide-y divide-slate-100 text-sm">
+        <dl className="divide-y divide-stone-100 text-sm">
           {details.map((row) => (
             <div key={row.label} className="flex justify-between gap-4 px-4 py-2.5">
-              <dt className="text-slate-500">{row.label}</dt>
-              <dd className="text-right font-medium text-slate-900">{row.value}</dd>
+              <dt className="text-stone-500">{row.label}</dt>
+              <dd className="text-right font-medium text-stone-900">{row.value}</dd>
             </div>
           ))}
         </dl>
@@ -84,10 +84,10 @@ export function BookTicketsDialog({
 
       <div className="mt-6 flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-slate-900">Number of tickets</p>
-          <p className="text-xs text-slate-500">{max} seats available</p>
+          <p className="text-sm font-medium text-stone-900">Number of tickets</p>
+          <p className="text-xs text-stone-500">{max} seats available</p>
         </div>
-        <div className="inline-flex items-center overflow-hidden rounded-lg ring-1 ring-inset ring-slate-300">
+        <div className="inline-flex items-center overflow-hidden rounded-lg ring-1 ring-inset ring-stone-300">
           <button onClick={() => change(-1)} disabled={tickets <= 1} className={stepButton} aria-label="One ticket fewer">
             −
           </button>
@@ -97,7 +97,7 @@ export function BookTicketsDialog({
             max={max}
             value={tickets}
             onChange={(e) => setTickets(Math.min(max, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
-            className="h-10 w-14 border-x border-slate-300 text-center text-sm font-semibold text-slate-900 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="h-10 w-14 border-x border-stone-300 text-center text-sm font-semibold text-stone-900 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             aria-label="Number of tickets"
           />
           <button onClick={() => change(1)} disabled={tickets >= max} className={stepButton} aria-label="One ticket more">
@@ -106,9 +106,9 @@ export function BookTicketsDialog({
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t border-slate-200 pt-5">
-        <span className="text-sm font-medium text-slate-700">Total</span>
-        <span className="text-xl font-semibold text-slate-900">{total}</span>
+      <div className="mt-6 flex items-center justify-between border-t border-stone-200 pt-5">
+        <span className="text-sm font-medium text-stone-700">Total</span>
+        <span className="text-xl font-semibold text-stone-900">{total}</span>
       </div>
 
       {error && (
@@ -132,16 +132,16 @@ export function BookTicketsDialog({
             </>
           }
         >
-          <p className="text-sm leading-6 text-slate-600">
+          <p className="text-sm leading-6 text-stone-600">
             You are booking{" "}
-            <strong className="font-semibold text-slate-900">
+            <strong className="font-semibold text-stone-900">
               {tickets} ticket{tickets > 1 ? "s" : ""}
             </strong>{" "}
-            for <strong className="font-semibold text-slate-900">{event.name}</strong> on {formatDateTime(event.date_time)}.
+            for <strong className="font-semibold text-stone-900">{event.name}</strong> on {formatDateTime(event.date_time)}.
           </p>
-          <div className="mt-4 flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
-            <span className="text-sm font-medium text-slate-700">Total</span>
-            <span className="text-lg font-semibold text-slate-900">{total}</span>
+          <div className="mt-4 flex items-center justify-between rounded-lg bg-stone-50 px-4 py-3">
+            <span className="text-sm font-medium text-stone-700">Total</span>
+            <span className="text-lg font-semibold text-stone-900">{total}</span>
           </div>
         </Modal>
       )}
