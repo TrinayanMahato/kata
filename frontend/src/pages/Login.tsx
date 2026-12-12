@@ -21,8 +21,8 @@ export function Login() {
     setLoading(true);
     setError(null);
     try {
-      const { token } = await api.customerLogin(email, password);
-      login(token);
+      const { token, user } = await api.customerLogin(email, password);
+      login(token, user);
       navigate(from ?? "/events", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not reach the server. Please try again.");
