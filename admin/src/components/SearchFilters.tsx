@@ -35,7 +35,7 @@ export function SearchFilters({
   };
 
   return (
-    <form onSubmit={submit} className="mb-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <form onSubmit={submit} className="mb-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <div className="grid gap-4 md:grid-cols-[2fr_2fr_1fr_auto] md:items-end">
         <Field label="Event name" error={errors.name}>
           <Input placeholder="e.g. Rock Night" value={filters.name} onChange={set("name")} />

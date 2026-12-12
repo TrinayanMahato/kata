@@ -109,9 +109,16 @@ export function AdminDashboard() {
   return (
     <>
       <PageHeader
-        title="Admin dashboard"
-        subtitle="Create and manage events, and add seats when demand is high."
-        action={<Button onClick={() => setDialog({ kind: "create" })}>+ New event</Button>}
+        title="Events"
+        subtitle="Create events, update their details and add seats when demand is high."
+        action={
+          <Button onClick={() => setDialog({ kind: "create" })}>
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            New event
+          </Button>
+        }
       />
 
       <SearchFilters onSearch={search} onClear={clearFilters} errors={filterErrors} searching={searching} />
@@ -138,16 +145,17 @@ export function AdminDashboard() {
           <EmptyState title="No events yet">Create your first event with the “New event” button.</EmptyState>
         )
       ) : (
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3">Event</th>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Price</th>
-                  <th className="px-5 py-3">Seats</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="whitespace-nowrap px-5 py-3">Event</th>
+                  <th className="whitespace-nowrap px-5 py-3">Date</th>
+                  <th className="whitespace-nowrap px-5 py-3">Price</th>
+                  <th className="whitespace-nowrap px-5 py-3">Seats left</th>
+                  <th className="whitespace-nowrap px-5 py-3">Status</th>
+                  <th className="whitespace-nowrap px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -163,26 +171,30 @@ export function AdminDashboard() {
                           <span>{event.venue}</span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4">
-                        {formatDateTime(event.date_time)}
-                        {started && <div className="text-xs">Started</div>}
-                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">{formatDateTime(event.date_time)}</td>
                       <td className="whitespace-nowrap px-5 py-4">{formatPrice(event.price)}</td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <span className={event.seats_available === 0 ? "font-semibold text-rose-600" : ""}>
-                          {event.seats_available}
-                        </span>{" "}
-                        / {event.total_seats} left
+                        <span className="font-medium text-slate-900">{event.seats_available}</span>
+                        <span className="text-slate-400"> / {event.total_seats}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        {started ? (
+                          <Badge className="bg-slate-100 text-slate-600 ring-1 ring-slate-200">Past</Badge>
+                        ) : event.seats_available === 0 ? (
+                          <Badge className="bg-rose-50 text-rose-700 ring-1 ring-rose-100">Sold out</Badge>
+                        ) : (
+                          <Badge className="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">On sale</Badge>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <div className="inline-flex gap-2">
-                          <Button variant="secondary" disabled={started} onClick={() => setDialog({ kind: "seats", event })}>
-                            + Seats
+                        <div className="inline-flex gap-1.5">
+                          <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={started} onClick={() => setDialog({ kind: "seats", event })}>
+                            Add seats
                           </Button>
-                          <Button variant="secondary" disabled={started} onClick={() => setDialog({ kind: "edit", event })}>
+                          <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={started} onClick={() => setDialog({ kind: "edit", event })}>
                             Edit
                           </Button>
-                          <Button variant="ghost" className="text-rose-600" onClick={() => setDialog({ kind: "delete", event })}>
+                          <Button variant="ghost" className="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50" onClick={() => setDialog({ kind: "delete", event })}>
                             Delete
                           </Button>
                         </div>
@@ -194,7 +206,7 @@ export function AdminDashboard() {
             </table>
           </div>
           {hasMore && (
-            <div className="flex justify-center border-t border-slate-100 p-4">
+            <div className="flex justify-center border-t border-slate-200 bg-slate-50 p-3">
               <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
                 Load more events
               </Button>

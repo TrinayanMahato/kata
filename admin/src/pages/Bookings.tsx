@@ -42,7 +42,7 @@ export function Bookings() {
 
   return (
     <>
-      <PageHeader title="Bookings" subtitle="Every customer's bookings, newest first." />
+      <PageHeader title="Bookings" subtitle="All customer bookings across every event, newest first." />
 
       {error && (
         <div className="mb-6">
@@ -57,17 +57,17 @@ export function Bookings() {
       ) : bookings.length === 0 ? (
         <EmptyState title="No bookings yet">Bookings appear here as soon as customers book tickets.</EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3">Customer</th>
-                  <th className="px-5 py-3">Event</th>
-                  <th className="px-5 py-3">Tickets</th>
-                  <th className="px-5 py-3">Total</th>
-                  <th className="px-5 py-3">Booked</th>
-                  <th className="px-5 py-3">Status</th>
+                  <th className="whitespace-nowrap px-5 py-3">Customer</th>
+                  <th className="whitespace-nowrap px-5 py-3">Event</th>
+                  <th className="whitespace-nowrap px-5 py-3">Tickets</th>
+                  <th className="whitespace-nowrap px-5 py-3">Total</th>
+                  <th className="whitespace-nowrap px-5 py-3">Booked</th>
+                  <th className="whitespace-nowrap px-5 py-3">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -76,7 +76,7 @@ export function Bookings() {
                   return (
                     <tr key={booking.id} className={cancelled ? "bg-slate-50/60 text-slate-500" : ""}>
                       <td className="px-5 py-4">
-                        <div className="font-semibold text-slate-900">{booking.user.name}</div>
+                        <div className="whitespace-nowrap font-semibold text-slate-900">{booking.user.name}</div>
                         <div className="mt-1 text-xs text-slate-500">{booking.user.email}</div>
                       </td>
                       <td className="px-5 py-4">
@@ -115,7 +115,7 @@ export function Bookings() {
             </table>
           </div>
           {hasMore && (
-            <div className="flex justify-center border-t border-slate-100 p-4">
+            <div className="flex justify-center border-t border-slate-200 bg-slate-50 p-3">
               <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
                 Load more bookings
               </Button>

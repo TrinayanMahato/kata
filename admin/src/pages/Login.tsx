@@ -2,9 +2,10 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { ApiError, api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { Brand } from "../components/Brand";
 import { Alert, Button, Field, Input } from "../components/ui";
 
-/** Admin login: calls the admin login endpoint and stores the token. */
+/** Admin sign-in: calls the admin login endpoint and stores the token. */
 export function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export function Login() {
     try {
       const { token } = await api.adminLogin(email, password);
       login(token);
-      navigate("/", { replace: true });
+      navigate("/events", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : "Could not reach the server.");
     } finally {
@@ -29,10 +30,13 @@ export function Login() {
   };
 
   return (
-    <div className="mx-auto max-w-md">
-      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-        <h1 className="text-2xl font-bold text-slate-900">Admin login</h1>
-        <p className="mt-1 text-sm text-slate-500">Sign in to manage events.</p>
+    <div className="w-full max-w-sm">
+      <div className="mb-8 flex justify-center">
+        <Brand />
+      </div>
+      <div className="rounded-xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
+        <h1 className="text-xl font-semibold text-slate-900">Sign in</h1>
+        <p className="mt-1 text-sm text-slate-500">Use your administrator account to continue.</p>
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           {error && <Alert>{error}</Alert>}
@@ -49,10 +53,11 @@ export function Login() {
             />
           </Field>
           <Button type="submit" loading={loading} className="w-full">
-            Log in
+            Sign in
           </Button>
         </form>
       </div>
+      <p className="mt-6 text-center text-xs text-slate-500">Restricted to authorised staff.</p>
     </div>
   );
 }
