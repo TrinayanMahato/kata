@@ -61,9 +61,9 @@ export interface EventPage {
 export const api = {
   // Auth
   customerLogin: (email: string, password: string) =>
-    request<{ token: string }>("/auth/customer/login", { method: "POST", body: { email, password } }),
+    request<{ token: string }>("/auth/login", { method: "POST", body: { email, password } }),
   signup: (body: { name: string; email: string; phone: string; password: string }) =>
-    request<{ user: unknown }>("/auth/signup", { method: "POST", body }),
+    request<{ user: unknown }>("/auth/register", { method: "POST", body }),
 
   // Events
   upcomingEvents: (page = 1) => request<EventPage>(`/events?page=${page}`),
