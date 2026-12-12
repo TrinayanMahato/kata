@@ -15,6 +15,9 @@ const adminLogin = (body: object) => request(app).post("/api/auth/admin/login").
 /** The role inside a token the API returned. */
 const roleIn = (token: string) => (jwt.decode(token) as { role: string }).role;
 
+/** The user id inside a token the API returned. */
+const idIn = (token: string) => (jwt.decode(token) as { id: string }).id;
+
 beforeEach(async () => {
   await pool.query("TRUNCATE contact_messages, bookings, events, users");
   const hash = await bcrypt.hash("Admin@123", 10);
@@ -29,12 +32,21 @@ afterAll(async () => {
 });
 
 describe("POST /api/auth/register (customer sign-up)", () => {
-  it("creates a customer and returns it without the password hash (201)", async () => {
+  it("creates a customer and returns a token with the user's id, name and email (201)", async () => {
     const res = await register(newCustomer);
 
     expect(res.status).toBe(201);
-    expect(res.body.user).toMatchObject({ name: "Ravi", email: "ravi@x.com", phone: "9000000001", role: "user" });
-    expect(res.body.user).not.toHaveProperty("password_hash");
+    expect(Object.keys(res.body).sort()).toEqual(["token", "user"]);
+    expect(res.body.user).toEqual({ id: expect.any(String), name: "Ravi", email: "ravi@x.com" });
+    expect(roleIn(res.body.token)).toBe("user");
+    expect(idIn(res.body.token)).toBe(res.body.user.id);
+  });
+
+  it("saves the customer with their phone number", async () => {
+    await register(newCustomer);
+
+    const { rows } = await pool.query("SELECT name, phone, role FROM users WHERE email = 'ravi@x.com'");
+    expect(rows[0]).toEqual({ name: "Ravi", phone: "9000000001", role: "user" });
   });
 
   it("stores only a bcrypt hash of the password, never the password", async () => {
@@ -49,7 +61,7 @@ describe("POST /api/auth/register (customer sign-up)", () => {
     const res = await register({ ...newCustomer, role: "admin" });
 
     expect(res.status).toBe(201);
-    expect(res.body.user.role).toBe("user");
+    expect(roleIn(res.body.token)).toBe("user");
   });
 
   it("rejects a second account with the same email, in any case (409)", async () => {
@@ -57,6 +69,7 @@ describe("POST /api/auth/register (customer sign-up)", () => {
     const res = await register({ ...newCustomer, email: "RAVI@x.COM" });
 
     expect(res.status).toBe(409);
+    expect(res.body).not.toHaveProperty("token");
   });
 
   it.each(["name", "email", "phone", "password"])("rejects a sign-up without %s (400)", async (field) => {
@@ -73,11 +86,14 @@ describe("POST /api/auth/login (customer login)", () => {
     await register(newCustomer);
   });
 
-  it("returns a customer token for the right email and password (200)", async () => {
+  it("returns a customer token and the user's id, name and email (200)", async () => {
     const res = await login({ email: "ravi@x.com", password: newCustomer.password });
 
     expect(res.status).toBe(200);
+    expect(Object.keys(res.body).sort()).toEqual(["token", "user"]);
+    expect(res.body.user).toEqual({ id: expect.any(String), name: "Ravi", email: "ravi@x.com" });
     expect(roleIn(res.body.token)).toBe("user");
+    expect(idIn(res.body.token)).toBe(res.body.user.id);
   });
 
   it("ignores the case of the email", async () => {
@@ -91,6 +107,7 @@ describe("POST /api/auth/login (customer login)", () => {
 
     expect(res.status).toBe(401);
     expect(res.body).not.toHaveProperty("token");
+    expect(res.body).not.toHaveProperty("user");
   });
 
   it("rejects an email that is not registered (401)", async () => {
