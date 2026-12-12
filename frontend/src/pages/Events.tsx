@@ -113,7 +113,7 @@ export function Events() {
     // A guest goes to the login page first and comes back to this page afterwards.
     const onClick = () => (role === "user" ? setBooking(event) : navigate("/login", { state: { from: location.pathname } }));
     return (
-      <Button className="w-full" disabled={soldOut || started} onClick={onClick}>
+      <Button variant="soft" className="w-full" disabled={soldOut || started} onClick={onClick}>
         {started ? "Event has started" : soldOut ? "Sold out" : role === "user" ? "Book tickets" : "Book"}
       </Button>
     );
@@ -145,7 +145,7 @@ export function Events() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-20 text-brand-600">
+        <div className="flex justify-center py-20 text-brand-500">
           <Spinner className="h-8 w-8" />
         </div>
       ) : events.length === 0 ? (
@@ -154,7 +154,7 @@ export function Events() {
         </EmptyState>
       ) : (
         <>
-          <p className="mb-4 text-sm text-slate-500">
+          <p className="mb-4 text-sm text-stone-500">
             Showing {events.length} {isFiltered ? "matching" : "upcoming"} event{events.length > 1 ? "s" : ""}
           </p>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
