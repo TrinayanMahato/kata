@@ -11,8 +11,8 @@ export function RequireAdmin() {
   return admin ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
-/** Sends an admin who is already logged in from the login page to the dashboard. */
+/** Sends an admin who is already signed in from the sign-in page to the events page. */
 export function RedirectIfLoggedIn() {
   const { admin } = useAuth();
-  return admin ? <Navigate to="/" replace /> : <Outlet />;
+  return admin ? <Navigate to="/events" replace /> : <Outlet />;
 }

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ApiError, api } from "../api/client";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError, api, type SearchFilters as Filters } from "../api/client";
 import { EventForm } from "../components/EventForm";
+import { SearchFilters } from "../components/SearchFilters";
 import { Alert, Badge, Button, EmptyState, Field, Input, Modal, PageHeader, Spinner } from "../components/ui";
 import { CATEGORY_STYLES, formatDateTime, formatPrice, hasStarted } from "../lib/format";
 import type { Event, EventInput } from "../types";
@@ -12,7 +13,10 @@ type Dialog =
   | { kind: "seats"; event: Event }
   | null;
 
-/** Admin-only page: all events (past and upcoming, 10 at a time) with create, edit, delete and add-seats. */
+/**
+ * Admin-only page: all events (past and upcoming, 10 at a time) with search
+ * and filters, and create, edit, delete and add-seats.
+ */
 export function AdminDashboard() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,11 +26,16 @@ export function AdminDashboard() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Filters of the last search; kept so Load more and reloads after an edit use them too. */
+  const filters = useRef<Filters>({});
+  const [isFiltered, setIsFiltered] = useState(false);
+  const [filterErrors, setFilterErrors] = useState<Record<string, string[]>>({});
+  const [searching, setSearching] = useState(false);
 
-  /** Loads the first 10 events again (search with no filters includes past events). */
+  /** Loads the first 10 events matching the current filters (no filters includes past events). */
   const load = useCallback(async () => {
     try {
-      const result = await api.allEvents(1);
+      const result = await api.allEvents(filters.current, 1);
       setEvents(result.events);
       setPage(1);
       setHasMore(result.hasMore);
@@ -41,6 +50,39 @@ export function AdminDashboard() {
     load();
   }, [load]);
 
+  /** Runs a search; only a valid search replaces the current filters. */
+  const search = async (next: Filters) => {
+    setSearching(true);
+    setError(null);
+    setNotice(null);
+    setFilterErrors({});
+    try {
+      const result = await api.allEvents(next, 1);
+      setEvents(result.events);
+      setPage(1);
+      setHasMore(result.hasMore);
+      filters.current = next;
+      setIsFiltered(Object.values(next).some((value) => value));
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFilterErrors(err.fieldErrors);
+        setError(err.message === "Validation failed" ? "Please check the highlighted filters." : err.message);
+      } else {
+        setError("Search failed. Please try again.");
+      }
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const clearFilters = () => {
+    setFilterErrors({});
+    setError(null);
+    filters.current = {};
+    setIsFiltered(false);
+    load();
+  };
+
   const done = async (message: string) => {
     setDialog(null);
     setError(null);
@@ -53,7 +95,7 @@ export function AdminDashboard() {
     setLoadingMore(true);
     try {
       const next = page + 1;
-      const result = await api.allEvents(next);
+      const result = await api.allEvents(filters.current, next);
       setEvents((shown) => [...shown, ...result.events]);
       setPage(next);
       setHasMore(result.hasMore);
@@ -67,10 +109,19 @@ export function AdminDashboard() {
   return (
     <>
       <PageHeader
-        title="Admin dashboard"
-        subtitle="Create and manage events, and add seats when demand is high."
-        action={<Button onClick={() => setDialog({ kind: "create" })}>+ New event</Button>}
+        title="Events"
+        subtitle="Create events, update their details and add seats when demand is high."
+        action={
+          <Button onClick={() => setDialog({ kind: "create" })}>
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            New event
+          </Button>
+        }
       />
+
+      <SearchFilters onSearch={search} onClear={clearFilters} errors={filterErrors} searching={searching} />
 
       {notice && (
         <div className="mb-6">
@@ -88,18 +139,23 @@ export function AdminDashboard() {
           <Spinner className="h-8 w-8" />
         </div>
       ) : events.length === 0 ? (
-        <EmptyState title="No events yet">Create your first event with the “New event” button.</EmptyState>
+        isFiltered ? (
+          <EmptyState title="No events match these filters">Try different filters, or clear them to see every event.</EmptyState>
+        ) : (
+          <EmptyState title="No events yet">Create your first event with the “New event” button.</EmptyState>
+        )
       ) : (
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3">Event</th>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Price</th>
-                  <th className="px-5 py-3">Seats</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="whitespace-nowrap px-5 py-3">Event</th>
+                  <th className="whitespace-nowrap px-5 py-3">Date</th>
+                  <th className="whitespace-nowrap px-5 py-3">Price</th>
+                  <th className="whitespace-nowrap px-5 py-3">Seats left</th>
+                  <th className="whitespace-nowrap px-5 py-3">Status</th>
+                  <th className="whitespace-nowrap px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -115,26 +171,30 @@ export function AdminDashboard() {
                           <span>{event.venue}</span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4">
-                        {formatDateTime(event.date_time)}
-                        {started && <div className="text-xs">Started</div>}
-                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">{formatDateTime(event.date_time)}</td>
                       <td className="whitespace-nowrap px-5 py-4">{formatPrice(event.price)}</td>
                       <td className="whitespace-nowrap px-5 py-4">
-                        <span className={event.seats_available === 0 ? "font-semibold text-rose-600" : ""}>
-                          {event.seats_available}
-                        </span>{" "}
-                        / {event.total_seats} left
+                        <span className="font-medium text-slate-900">{event.seats_available}</span>
+                        <span className="text-slate-400"> / {event.total_seats}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        {started ? (
+                          <Badge className="bg-slate-100 text-slate-600 ring-1 ring-slate-200">Past</Badge>
+                        ) : event.seats_available === 0 ? (
+                          <Badge className="bg-rose-50 text-rose-700 ring-1 ring-rose-100">Sold out</Badge>
+                        ) : (
+                          <Badge className="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">On sale</Badge>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <div className="inline-flex gap-2">
-                          <Button variant="secondary" disabled={started} onClick={() => setDialog({ kind: "seats", event })}>
-                            + Seats
+                        <div className="inline-flex gap-1.5">
+                          <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={started} onClick={() => setDialog({ kind: "seats", event })}>
+                            Add seats
                           </Button>
-                          <Button variant="secondary" disabled={started} onClick={() => setDialog({ kind: "edit", event })}>
+                          <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={started} onClick={() => setDialog({ kind: "edit", event })}>
                             Edit
                           </Button>
-                          <Button variant="ghost" className="text-rose-600" onClick={() => setDialog({ kind: "delete", event })}>
+                          <Button variant="ghost" className="px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50" onClick={() => setDialog({ kind: "delete", event })}>
                             Delete
                           </Button>
                         </div>
@@ -146,7 +206,7 @@ export function AdminDashboard() {
             </table>
           </div>
           {hasMore && (
-            <div className="flex justify-center border-t border-slate-100 p-4">
+            <div className="flex justify-center border-t border-slate-200 bg-slate-50 p-3">
               <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
                 Load more events
               </Button>
