@@ -205,3 +205,38 @@ export async function updateEvent(req: Request, res: Response): Promise<void> {
     throw error;
   }
 }
+
+/**
+ * DELETE /api/events/:id  (admin only)
+ * Validates the id, then deletes the event and returns it.
+ * An event that still has bookings can't be deleted: the bookings table
+ * references it with ON DELETE RESTRICT, so the database refuses.
+ *   - invalid id             -> 400
+ *   - no event with this id  -> 404
+ *   - event has bookings     -> 409
+ *   - deleted                -> 200 with the deleted event
+ */
+export async function deleteEvent(req: Request, res: Response): Promise<void> {
+  const idResult = eventIdSchema.safeParse(req.params.id);
+  if (!idResult.success) {
+    res.status(400).json({ message: "Invalid event id" });
+    return;
+  }
+
+  try {
+    const { rows } = await pool.query<Event>("DELETE FROM events WHERE id = $1 RETURNING *", [idResult.data]);
+
+    if (rows.length === 0) {
+      res.status(404).json({ message: "Event not found" });
+      return;
+    }
+    res.status(200).json({ message: "Event deleted", event: rows[0] });
+  } catch (error) {
+    // 23001 = RESTRICT violation: bookings still reference this event.
+    if ((error as { code?: string }).code === "23001") {
+      res.status(409).json({ message: "Event has bookings and cannot be deleted" });
+      return;
+    }
+    throw error;
+  }
+}
