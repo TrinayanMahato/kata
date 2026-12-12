@@ -1,0 +1,64 @@
+import { tokenStorage } from "../auth/token";
+import type { Event, EventInput } from "../types";
+
+/** An error from the API, with the per-field messages zod returned (if any). */
+export class ApiError extends Error {
+  status: number;
+  fieldErrors: Record<string, string[]>;
+
+  constructor(status: number, message: string, fieldErrors: Record<string, string[]> = {}) {
+    super(message);
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+/** Called when the backend says the token is no longer valid (401). Set by AuthProvider. */
+let onUnauthorized: () => void = () => {};
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler;
+}
+
+/** Sends a request to the backend, adding the admin's JWT as "Authorization: Bearer <token>". */
+async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  const token = tokenStorage.get();
+  const res = await fetch(`/api${path}`, {
+    method: options.method ?? "GET",
+    headers: {
+      ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    if (res.status === 401 && token) onUnauthorized();
+    throw new ApiError(res.status, data.message ?? `Request failed (${res.status})`, data.errors ?? {});
+  }
+  return data as T;
+}
+
+/** One page of events: the API returns 10 at a time. */
+export interface EventPage {
+  events: Event[];
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
+/** The backend calls the admin portal uses. */
+export const api = {
+  adminLogin: (email: string, password: string) =>
+    request<{ token: string }>("/auth/admin/login", { method: "POST", body: { email, password } }),
+
+  /** Search with no filters: every event, past ones included, 10 per page. */
+  allEvents: (page = 1) => request<EventPage>(`/events/search?page=${page}`),
+  createEvent: (body: EventInput) => request<{ event: Event }>("/events", { method: "POST", body }),
+  updateEvent: (id: string, body: Partial<EventInput>) =>
+    request<{ event: Event }>(`/events/${id}`, { method: "PUT", body }),
+  deleteEvent: (id: string) => request<{ event: Event }>(`/events/${id}`, { method: "DELETE" }),
+  addSeats: (id: string, seats: number) =>
+    request<{ event: Event }>(`/events/${id}/add-seats`, { method: "POST", body: { seats } }),
+};

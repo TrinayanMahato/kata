@@ -1,15 +1,32 @@
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { AuthProvider } from "./auth/AuthContext";
+import { RedirectIfLoggedIn, RequireAdmin } from "./auth/RequireAdmin";
 import { Layout } from "./components/Layout";
+import { AdminDashboard } from "./pages/AdminDashboard";
+import { Login } from "./pages/Login";
 
+/**
+ * Routes:
+ *   /login  admin login (logged-in admins are sent to the dashboard)
+ *   /       dashboard: add, edit, delete events and add seats (admins only)
+ *   other   sent to the dashboard (or to /login when logged out)
+ */
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          {/* The dashboard page will go here. */}
-          <Route index element={<h1 className="text-2xl font-bold text-slate-900">Admin dashboard</h1>} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route element={<RedirectIfLoggedIn />}>
+              <Route path="login" element={<Login />} />
+            </Route>
+            <Route element={<RequireAdmin />}>
+              <Route index element={<AdminDashboard />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
+import { useAuth } from "../auth/AuthContext";
 
 /** Links shown in the admin header. */
 const NAV_ITEMS = [{ to: "/", label: "Dashboard" }];
@@ -11,7 +12,17 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 /** Same header as the customer portal, with an "Admin" badge next to the name. */
 export function Header() {
+  const { admin, logout } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Logged out, the header shows only the name: there is nothing to link to yet.
+  const items = admin ? NAV_ITEMS : [];
+
+  const handleLogout = () => {
+    logout();
+    setMenuOpen(false);
+    navigate("/login");
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -27,12 +38,21 @@ export function Header() {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <NavLink key={item.to} to={item.to} end className={linkClass}>
               {item.label}
             </NavLink>
           ))}
         </nav>
+
+        {admin && (
+          <button
+            onClick={handleLogout}
+            className="hidden rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 md:block"
+          >
+            Log out
+          </button>
+        )}
 
         <button
           className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 md:hidden"
@@ -48,7 +68,7 @@ export function Header() {
 
       {menuOpen && (
         <nav className="space-y-1 border-t border-slate-200 px-4 pb-4 pt-2 md:hidden" aria-label="Mobile">
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -59,6 +79,14 @@ export function Header() {
               {item.label}
             </NavLink>
           ))}
+          {admin && (
+            <button
+              onClick={handleLogout}
+              className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Log out
+            </button>
+          )}
         </nav>
       )}
     </header>
