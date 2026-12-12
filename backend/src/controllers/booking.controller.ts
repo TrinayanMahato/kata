@@ -4,8 +4,13 @@ import { pool } from "../utils/db";
 import { AuthRequest } from "../middleware/auth";
 import { Booking } from "../models/booking.model";
 import { Event } from "../models/event.model";
-import { eventIdSchema } from "../validators/event.validator";
-import { bookTicketsSchema, addSeatsSchema, bookingIdSchema } from "../validators/booking.validator";
+import { eventIdSchema, PAGE_SIZE } from "../validators/event.validator";
+import {
+  bookTicketsSchema,
+  addSeatsSchema,
+  bookingIdSchema,
+  listBookingsSchema,
+} from "../validators/booking.validator";
 
 /**
  * POST /api/events/:id/book  { "tickets": n }  (customers only)
@@ -195,6 +200,54 @@ export async function getMyBookings(req: AuthRequest, res: Response): Promise<vo
   );
 
   res.status(200).json({ bookings: rows });
+}
+
+/**
+ * GET /api/bookings?page=  (admins only)
+ * Every customer's bookings, newest first, 10 per page (?page=2 for the
+ * next 10). Each booking carries who made it (id, name, email; never the
+ * password hash) and its event. Cancelled bookings are included with
+ * their status. LIMIT/OFFSET run in the database, so only one page of rows
+ * is loaded; one extra row is fetched to know whether there is another page.
+ *   - invalid page -> 400
+ *   - otherwise    -> 200 { bookings, page, pageSize, hasMore }
+ */
+export async function listAllBookings(req: AuthRequest, res: Response): Promise<void> {
+  const result = listBookingsSchema.safeParse(req.query);
+  if (!result.success) {
+    res.status(400).json({
+      message: "Validation failed",
+      errors: z.flattenError(result.error).fieldErrors,
+    });
+    return;
+  }
+
+  const { page } = result.data;
+  const { rows } = await pool.query(
+    `SELECT b.*,
+            json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS user,
+            json_build_object(
+              'id', e.id,
+              'event_code', e.event_code,
+              'name', e.name,
+              'venue', e.venue,
+              'category', e.category,
+              'date_time', e.date_time
+            ) AS event
+       FROM bookings b
+       JOIN users u ON u.id = b.user_id
+       JOIN events e ON e.id = b.event_id
+      ORDER BY b.booked_at DESC, b.id ASC
+      LIMIT $1 OFFSET $2`,
+    [PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
+  );
+
+  res.status(200).json({
+    bookings: rows.slice(0, PAGE_SIZE),
+    page,
+    pageSize: PAGE_SIZE,
+    hasMore: rows.length > PAGE_SIZE,
+  });
 }
 
 /**
