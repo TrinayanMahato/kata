@@ -12,19 +12,24 @@ type Dialog =
   | { kind: "seats"; event: Event }
   | null;
 
-/** Admin-only page: every event (past and upcoming) with create, edit, delete and add-seats. */
+/** Admin-only page: all events (past and upcoming, 10 at a time) with create, edit, delete and add-seats. */
 export function AdminDashboard() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
+  /** Loads the first 10 events again (search with no filters includes past events). */
   const load = useCallback(async () => {
     try {
-      // Search with no filters returns every event, past ones included.
-      const { events } = await api.searchEvents({});
-      setEvents(events);
+      const result = await api.searchEvents({}, 1);
+      setEvents(result.events);
+      setPage(1);
+      setHasMore(result.hasMore);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load events.");
     } finally {
@@ -43,14 +48,21 @@ export function AdminDashboard() {
     await load();
   };
 
-  const upcoming = events.filter((e) => !hasStarted(e.date_time));
-  const seatsSold = events.reduce((sum, e) => sum + (e.total_seats - e.seats_available), 0);
-  const stats = [
-    { label: "Total events", value: events.length },
-    { label: "Upcoming", value: upcoming.length },
-    { label: "Tickets sold", value: seatsSold },
-    { label: "Sold out", value: upcoming.filter((e) => e.seats_available === 0).length },
-  ];
+  /** Adds the next 10 events below the table. */
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const next = page + 1;
+      const result = await api.searchEvents({}, next);
+      setEvents((shown) => [...shown, ...result.events]);
+      setPage(next);
+      setHasMore(result.hasMore);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load more events.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <>
@@ -59,15 +71,6 @@ export function AdminDashboard() {
         subtitle="Create and manage events, and add seats when demand is high."
         action={<Button onClick={() => setDialog({ kind: "create" })}>+ New event</Button>}
       />
-
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-            <p className="text-sm text-slate-500">{s.label}</p>
-            <p className="mt-1 text-3xl font-bold text-slate-900">{s.value}</p>
-          </div>
-        ))}
-      </div>
 
       {notice && (
         <div className="mb-6">
@@ -142,6 +145,13 @@ export function AdminDashboard() {
               </tbody>
             </table>
           </div>
+          {hasMore && (
+            <div className="flex justify-center border-t border-slate-100 p-4">
+              <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
+                Load more events
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

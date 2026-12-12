@@ -50,6 +50,14 @@ export interface SearchFilters {
   maxPrice?: string;
 }
 
+/** One page of events: the API returns 10 at a time. */
+export interface EventPage {
+  events: Event[];
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
+
 export const api = {
   // Auth
   customerLogin: (email: string, password: string) =>
@@ -60,12 +68,13 @@ export const api = {
     request<{ user: unknown }>("/auth/signup", { method: "POST", body }),
 
   // Events
-  upcomingEvents: () => request<{ events: Event[] }>("/events"),
-  searchEvents: (filters: SearchFilters) => {
+  upcomingEvents: (page = 1) => request<EventPage>(`/events?page=${page}`),
+  searchEvents: (filters: SearchFilters, page = 1) => {
     const query = new URLSearchParams(
       Object.entries(filters).filter(([, value]) => value !== undefined && value !== "") as [string, string][]
     );
-    return request<{ events: Event[] }>(`/events/search?${query}`);
+    query.set("page", String(page));
+    return request<EventPage>(`/events/search?${query}`);
   },
   createEvent: (body: EventInput) => request<{ event: Event }>("/events", { method: "POST", body }),
   updateEvent: (id: string, body: Partial<EventInput>) =>
