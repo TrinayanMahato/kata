@@ -16,3 +16,19 @@ export const bookTicketsSchema = z
   .strict();
 
 export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
+
+/**
+ * Rules for the body of POST /api/events/:id/add-seats.
+ * Only the number of seats to add is accepted (1 to 100000 per request).
+ */
+export const addSeatsSchema = z
+  .object({
+    seats: z
+      .number({ message: "Seats must be a number" })
+      .int("Seats must be a whole number")
+      .min(1, "Add at least 1 seat")
+      .max(100000, "You can add at most 100000 seats at a time"),
+  })
+  .strict();
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

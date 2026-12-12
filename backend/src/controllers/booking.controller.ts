@@ -3,8 +3,9 @@ import { z } from "zod";
 import { pool } from "../utils/db";
 import { AuthRequest } from "../middleware/auth";
 import { Booking } from "../models/booking.model";
+import { Event } from "../models/event.model";
 import { eventIdSchema } from "../validators/event.validator";
-import { bookTicketsSchema } from "../validators/booking.validator";
+import { bookTicketsSchema, addSeatsSchema } from "../validators/booking.validator";
 
 /**
  * POST /api/events/:id/book  { "tickets": n }  (customers only)
@@ -100,4 +101,58 @@ export async function bookTickets(req: AuthRequest, res: Response): Promise<void
   } finally {
     client.release();
   }
+}
+
+/**
+ * POST /api/events/:id/add-seats  { "seats": n }  (admins only)
+ * Adds n seats to both total_seats and seats_available, so seats already
+ * booked stay booked. One UPDATE does it, and only for an event that has
+ * not started yet.
+ *   - invalid id / invalid body   -> 400
+ *   - event has already started   -> 400
+ *   - no event with this id       -> 404
+ *   - seats added                 -> 200 with the event
+ */
+export async function addSeats(req: AuthRequest, res: Response): Promise<void> {
+  const idResult = eventIdSchema.safeParse(req.params.id);
+  if (!idResult.success) {
+    res.status(400).json({ message: "Invalid event id" });
+    return;
+  }
+
+  const result = addSeatsSchema.safeParse(req.body);
+  if (!result.success) {
+    const { formErrors, fieldErrors } = z.flattenError(result.error);
+    res.status(400).json({
+      message: "Validation failed",
+      errors: { ...fieldErrors, ...(formErrors.length ? { body: formErrors } : {}) },
+    });
+    return;
+  }
+
+  const eventId = idResult.data;
+  const { seats } = result.data;
+
+  const { rows } = await pool.query<Event>(
+    `UPDATE events
+        SET total_seats = total_seats + $1,
+            seats_available = seats_available + $1,
+            updated_at = NOW()
+      WHERE id = $2 AND date_time > NOW()
+      RETURNING *`,
+    [seats, eventId]
+  );
+
+  if (rows.length === 0) {
+    // Nothing was updated: the event is missing or has already started.
+    const existing = await pool.query("SELECT 1 FROM events WHERE id = $1", [eventId]);
+    if (existing.rows.length === 0) {
+      res.status(404).json({ message: "Event not found" });
+    } else {
+      res.status(400).json({ message: "This event has already started; seats can no longer be added" });
+    }
+    return;
+  }
+
+  res.status(200).json({ event: rows[0] });
 }
