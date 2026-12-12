@@ -1,0 +1,278 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ApiError, api } from "../api/client";
+import { EventForm } from "../components/EventForm";
+import { Alert, Badge, Button, EmptyState, Field, Input, Modal, PageHeader, Spinner } from "../components/ui";
+import { CATEGORY_STYLES, formatDateTime, formatPrice, hasStarted } from "../lib/format";
+import type { Event, EventInput } from "../types";
+
+type Dialog =
+  | { kind: "create" }
+  | { kind: "edit"; event: Event }
+  | { kind: "delete"; event: Event }
+  | { kind: "seats"; event: Event }
+  | null;
+
+/** Admin-only page: every event (past and upcoming) with create, edit, delete and add-seats. */
+export function AdminDashboard() {
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
+
+  const load = useCallback(async () => {
+    try {
+      // Search with no filters returns every event, past ones included.
+      const { events } = await api.searchEvents({});
+      setEvents(events);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load events.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const done = async (message: string) => {
+    setDialog(null);
+    setError(null);
+    setNotice(message);
+    await load();
+  };
+
+  const upcoming = events.filter((e) => !hasStarted(e.date_time));
+  const seatsSold = events.reduce((sum, e) => sum + (e.total_seats - e.seats_available), 0);
+  const stats = [
+    { label: "Total events", value: events.length },
+    { label: "Upcoming", value: upcoming.length },
+    { label: "Tickets sold", value: seatsSold },
+    { label: "Sold out", value: upcoming.filter((e) => e.seats_available === 0).length },
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title="Admin dashboard"
+        subtitle="Create and manage events, and add seats when demand is high."
+        action={<Button onClick={() => setDialog({ kind: "create" })}>+ New event</Button>}
+      />
+
+      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <p className="text-sm text-slate-500">{s.label}</p>
+            <p className="mt-1 text-3xl font-bold text-slate-900">{s.value}</p>
+          </div>
+        ))}
+      </div>
+
+      {notice && (
+        <div className="mb-6">
+          <Alert kind="success">{notice}</Alert>
+        </div>
+      )}
+      {error && (
+        <div className="mb-6">
+          <Alert>{error}</Alert>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex justify-center py-20 text-brand-600">
+          <Spinner className="h-8 w-8" />
+        </div>
+      ) : events.length === 0 ? (
+        <EmptyState title="No events yet">Create your first event with the “New event” button.</EmptyState>
+      ) : (
+        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Event</th>
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-5 py-3">Price</th>
+                  <th className="px-5 py-3">Seats</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {events.map((event) => {
+                  const started = hasStarted(event.date_time);
+                  return (
+                    <tr key={event.id} className={started ? "bg-slate-50/60 text-slate-500" : ""}>
+                      <td className="px-5 py-4">
+                        <div className="font-semibold text-slate-900">{event.name}</div>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span className="font-mono">{event.event_code}</span>
+                          <Badge className={CATEGORY_STYLES[event.category].badge}>{CATEGORY_STYLES[event.category].label}</Badge>
+                          <span>{event.venue}</span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        {formatDateTime(event.date_time)}
+                        {started && <div className="text-xs">Started</div>}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">{formatPrice(event.price)}</td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <span className={event.seats_available === 0 ? "font-semibold text-rose-600" : ""}>
+                          {event.seats_available}
+                        </span>{" "}
+                        / {event.total_seats} left
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                        <div className="inline-flex gap-2">
+                          <Button variant="secondary" disabled={started} onClick={() => setDialog({ kind: "seats", event })}>
+                            + Seats
+                          </Button>
+                          <Button variant="secondary" disabled={started} onClick={() => setDialog({ kind: "edit", event })}>
+                            Edit
+                          </Button>
+                          <Button variant="ghost" className="text-rose-600" onClick={() => setDialog({ kind: "delete", event })}>
+                            Delete
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {dialog?.kind === "create" && (
+        <Modal title="New event" onClose={() => setDialog(null)}>
+          <EventForm
+            onCancel={() => setDialog(null)}
+            onSubmit={async (input: EventInput) => {
+              const { event } = await api.createEvent(input);
+              await done(`Created “${event.name}”.`);
+            }}
+          />
+        </Modal>
+      )}
+
+      {dialog?.kind === "edit" && (
+        <Modal title={`Edit · ${dialog.event.name}`} onClose={() => setDialog(null)}>
+          <EventForm
+            event={dialog.event}
+            onCancel={() => setDialog(null)}
+            onSubmit={async (input: EventInput) => {
+              const { event } = await api.updateEvent(dialog.event.id, input);
+              await done(`Saved changes to “${event.name}”.`);
+            }}
+          />
+        </Modal>
+      )}
+
+      {dialog?.kind === "delete" && (
+        <DeleteDialog event={dialog.event} onClose={() => setDialog(null)} onDeleted={() => done(`Deleted “${dialog.event.name}”.`)} />
+      )}
+
+      {dialog?.kind === "seats" && (
+        <AddSeatsDialog
+          event={dialog.event}
+          onClose={() => setDialog(null)}
+          onAdded={(e, n) => done(`Added ${n} seats to “${e.name}” (${e.seats_available} now available).`)}
+        />
+      )}
+    </>
+  );
+}
+
+function DeleteDialog({ event, onClose, onDeleted }: { event: Event; onClose: () => void; onDeleted: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirm = async () => {
+    setDeleting(true);
+    setError(null);
+    try {
+      await api.deleteEvent(event.id);
+      onDeleted();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not delete the event.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <Modal title="Delete this event?" onClose={onClose}>
+      <p className="text-sm text-slate-600">
+        <strong>{event.name}</strong> ({event.event_code}) will be removed permanently. Events that already have bookings
+        can't be deleted.
+      </p>
+      {error && (
+        <div className="mt-4">
+          <Alert>{error}</Alert>
+        </div>
+      )}
+      <div className="mt-6 flex justify-end gap-3">
+        <Button variant="secondary" onClick={onClose}>
+          Keep event
+        </Button>
+        <Button variant="danger" onClick={confirm} loading={deleting}>
+          Delete
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+function AddSeatsDialog({
+  event,
+  onClose,
+  onAdded,
+}: {
+  event: Event;
+  onClose: () => void;
+  onAdded: (event: Event, seats: number) => void;
+}) {
+  const [seats, setSeats] = useState("50");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const n = seats === "" ? NaN : Number(seats);
+      const { event: updated } = await api.addSeats(event.id, n);
+      onAdded(updated, n);
+    } catch (err) {
+      if (err instanceof ApiError) setError(err.fieldErrors.seats?.[0] ?? err.message);
+      else setError("Could not add seats.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title={`Add seats · ${event.name}`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <p className="text-sm text-slate-600">
+          Currently {event.seats_available} of {event.total_seats} seats available.
+        </p>
+        <Field label="Seats to add">
+          <Input type="number" min={1} step={1} value={seats} onChange={(e) => setSeats(e.target.value)} autoFocus />
+        </Field>
+        {error && <Alert>{error}</Alert>}
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving}>
+            Add seats
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
