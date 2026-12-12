@@ -36,6 +36,22 @@ const priceParam = z.coerce
   .number({ message: "Must be a number" })
   .min(0, "Cannot be negative");
 
+/** Events are returned 10 at a time; ?page=2 gives the next 10. */
+export const PAGE_SIZE = 10;
+
+/** Which page of results to return: a whole number from 1; defaults to 1 when not given. */
+const pageParam = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.coerce
+    .number({ message: "Page must be a number" })
+    .int("Page must be a whole number")
+    .min(1, "Page must be 1 or more")
+    .default(1)
+);
+
+/** Rules for the query parameters of GET /api/events. */
+export const listEventsSchema = z.object({ page: pageParam });
+
 /** Rules for the query parameters of GET /api/events/search. Every filter is optional. */
 export const searchEventsSchema = z
   .object({
@@ -48,6 +64,7 @@ export const searchEventsSchema = z
     dateTo: optionalParam(dateParam),
     minPrice: optionalParam(priceParam),
     maxPrice: optionalParam(priceParam),
+    page: pageParam,
   })
   .superRefine((query, ctx) => {
     if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice) {
