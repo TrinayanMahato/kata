@@ -6,7 +6,7 @@ export function About() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="About us" subtitle="Making it simple to get to the events you care about." />
-      <div className="space-y-5 rounded-2xl bg-white p-8 leading-7 text-stone-600 shadow-sm ring-1 ring-stone-200">
+      <div className="space-y-5 text-base leading-7 text-stone-600">
         <p>
           Kata is an event ticket booking platform for concerts, conferences, sports and theatre. Customers can find an
           event, choose how many tickets they need and manage their bookings in one place.
