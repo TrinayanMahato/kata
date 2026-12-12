@@ -59,3 +59,18 @@ export const searchEventsSchema = z
   });
 
 export type SearchEventsQuery = z.infer<typeof searchEventsSchema>;
+
+/** An event id in the URL must be a UUID. */
+export const eventIdSchema = z.uuid({ message: "Invalid event id" });
+
+/**
+ * Rules for the body of PUT /api/events/:id: the same rules as create, but
+ * every field is optional (only the fields sent are changed). Unknown
+ * fields such as seatsAvailable are rejected, and the body can't be empty.
+ */
+export const updateEventSchema = createEventSchema
+  .partial()
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, { message: "Send at least one field to update" });
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

@@ -2,7 +2,13 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import { pool } from "../utils/db";
 import { Event } from "../models/event.model";
-import { createEventSchema, searchEventsSchema } from "../validators/event.validator";
+import {
+  createEventSchema,
+  searchEventsSchema,
+  eventIdSchema,
+  updateEventSchema,
+  UpdateEventInput,
+} from "../validators/event.validator";
 
 /**
  * POST /api/events  (admin only)
@@ -116,4 +122,86 @@ export async function searchEvents(req: Request, res: Response): Promise<void> {
   );
 
   res.status(200).json({ events: rows });
+}
+
+/** Which database column each updatable request field writes to. */
+const UPDATABLE_COLUMNS: Record<keyof UpdateEventInput, string> = {
+  eventCode: "event_code",
+  name: "name",
+  venue: "venue",
+  category: "category",
+  dateTime: "date_time",
+  price: "price",
+  totalSeats: "total_seats",
+};
+
+/**
+ * PUT /api/events/:id  (admin only)
+ * Updates only the fields sent. The SET clause is built from the
+ * validated fields, with every value passed as a $n parameter.
+ *
+ * When totalSeats changes, seats_available moves by the same amount, so
+ * seats already booked stay booked; the database refuses a total lower
+ * than the booked seats (seats_available would go below 0).
+ *   - invalid id                       -> 400
+ *   - invalid body                     -> 400 with per-field errors
+ *   - totalSeats below booked seats    -> 400
+ *   - no event with this id            -> 404
+ *   - event code used by another event -> 409
+ *   - updated                          -> 200 with the event
+ */
+export async function updateEvent(req: Request, res: Response): Promise<void> {
+  const idResult = eventIdSchema.safeParse(req.params.id);
+  if (!idResult.success) {
+    res.status(400).json({ message: "Invalid event id" });
+    return;
+  }
+
+  const result = updateEventSchema.safeParse(req.body);
+  if (!result.success) {
+    const { formErrors, fieldErrors } = z.flattenError(result.error);
+    res.status(400).json({ message: "Validation failed", errors: { ...fieldErrors, ...(formErrors.length ? { body: formErrors } : {}) } });
+    return;
+  }
+
+  const assignments: string[] = [];
+  const values: unknown[] = [];
+
+  for (const [field, value] of Object.entries(result.data) as [keyof UpdateEventInput, unknown][]) {
+    if (value === undefined) continue;
+    values.push(value);
+    const placeholder = `$${values.length}`;
+    const column = UPDATABLE_COLUMNS[field];
+    assignments.push(`${column} = ${placeholder}`);
+    if (field === "totalSeats") {
+      // Keep booked seats booked: available seats change by the same amount as the total.
+      assignments.push(`seats_available = seats_available + (${placeholder} - total_seats)`);
+    }
+  }
+  assignments.push("updated_at = NOW()");
+  values.push(idResult.data);
+
+  try {
+    const { rows } = await pool.query<Event>(
+      `UPDATE events SET ${assignments.join(", ")} WHERE id = $${values.length} RETURNING *`,
+      values
+    );
+
+    if (rows.length === 0) {
+      res.status(404).json({ message: "Event not found" });
+      return;
+    }
+    res.status(200).json({ event: rows[0] });
+  } catch (error) {
+    const { code, constraint } = error as { code?: string; constraint?: string };
+    if (code === "23505") {
+      res.status(409).json({ message: "Event code already exists" });
+      return;
+    }
+    if (code === "23514" && constraint === "events_seats_available_check") {
+      res.status(400).json({ message: "Total seats cannot be lower than the seats already booked" });
+      return;
+    }
+    throw error;
+  }
 }
