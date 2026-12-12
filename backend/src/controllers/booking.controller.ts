@@ -156,3 +156,43 @@ export async function addSeats(req: AuthRequest, res: Response): Promise<void> {
 
   res.status(200).json({ event: rows[0] });
 }
+
+/**
+ * GET /api/bookings/me  (customers only)
+ * Validates the user, then returns all of their bookings, newest first.
+ *   1. authorize("user") has already checked the token and the role;
+ *   2. the user id comes only from the token, so nobody can see another
+ *      user's bookings, and the user must still exist in the database.
+ * Each booking includes its event's details (name, venue, date...) so the
+ * My Bookings page can show it and decide whether it can be cancelled.
+ *   - user no longer exists  -> 401
+ *   - otherwise              -> 200 with { bookings } (may be empty)
+ */
+export async function getMyBookings(req: AuthRequest, res: Response): Promise<void> {
+  const userId = req.user!.id;
+
+  const user = await pool.query("SELECT 1 FROM users WHERE id = $1", [userId]);
+  if (user.rows.length === 0) {
+    res.status(401).json({ message: "Your account no longer exists" });
+    return;
+  }
+
+  const { rows } = await pool.query(
+    `SELECT b.*,
+            json_build_object(
+              'id', e.id,
+              'event_code', e.event_code,
+              'name', e.name,
+              'venue', e.venue,
+              'category', e.category,
+              'date_time', e.date_time
+            ) AS event
+       FROM bookings b
+       JOIN events e ON e.id = b.event_id
+      WHERE b.user_id = $1
+      ORDER BY b.booked_at DESC`,
+    [userId]
+  );
+
+  res.status(200).json({ bookings: rows });
+}
