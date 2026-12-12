@@ -40,7 +40,7 @@ const priceParam = z.coerce
 export const PAGE_SIZE = 10;
 
 /** Which page of results to return: a whole number from 1; defaults to 1 when not given. */
-const pageParam = z.preprocess(
+export const pageParam = z.preprocess(
   (value) => (value === "" ? undefined : value),
   z.coerce
     .number({ message: "Page must be a number" })

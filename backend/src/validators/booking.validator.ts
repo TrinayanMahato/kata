@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageParam } from "./event.validator";
 
 /**
  * Rules for the body of POST /api/events/:id/book.
@@ -32,6 +33,9 @@ export const addSeatsSchema = z
   .strict();
 
 export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
+
+/** Rules for the query parameters of GET /api/bookings: which page of 10 to return. */
+export const listBookingsSchema = z.object({ page: pageParam });
 
 /** A booking id in the URL must be a UUID. */
 export const bookingIdSchema = z.uuid({ message: "Invalid booking id" });
