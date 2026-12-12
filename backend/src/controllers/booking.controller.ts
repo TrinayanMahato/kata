@@ -4,6 +4,7 @@ import { pool } from "../utils/db";
 import { AuthRequest } from "../middleware/auth";
 import { Booking } from "../models/booking.model";
 import { Event } from "../models/event.model";
+import { escapeLike } from "./event.controller";
 import { eventIdSchema, PAGE_SIZE } from "../validators/event.validator";
 import {
   bookTicketsSchema,
@@ -203,14 +204,20 @@ export async function getMyBookings(req: AuthRequest, res: Response): Promise<vo
 }
 
 /**
- * GET /api/bookings?page=  (admins only)
+ * GET /api/bookings?email=&page=  (admins only)
  * Every customer's bookings, newest first, 10 per page (?page=2 for the
  * next 10). Each booking carries who made it (id, name, email; never the
  * password hash) and its event. Cancelled bookings are included with
  * their status. LIMIT/OFFSET run in the database, so only one page of rows
  * is loaded; one extra row is fetched to know whether there is another page.
- *   - invalid page -> 400
- *   - otherwise    -> 200 { bookings, page, pageSize, hasMore }
+ *
+ * ?email= keeps only bookings whose customer's email contains that text,
+ * ignoring case. The WHERE clause is built dynamically, but every value
+ * (the email, LIMIT and OFFSET) is passed as a $n parameter, never put into
+ * the SQL text, so it can't change the query. % and _ in the email are
+ * escaped, so they match themselves instead of acting as wildcards.
+ *   - invalid page or email -> 400
+ *   - otherwise             -> 200 { bookings, page, pageSize, hasMore }
  */
 export async function listAllBookings(req: AuthRequest, res: Response): Promise<void> {
   const result = listBookingsSchema.safeParse(req.query);
@@ -222,7 +229,19 @@ export async function listAllBookings(req: AuthRequest, res: Response): Promise<
     return;
   }
 
-  const { page } = result.data;
+  const { email, page } = result.data;
+  const conditions: string[] = [];
+  const values: unknown[] = [];
+
+  if (email) {
+    values.push(`%${escapeLike(email)}%`);
+    conditions.push(`u.email ILIKE $${values.length}`);
+  }
+
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  values.push(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE);
+  const limit = `$${values.length - 1}`;
+  const offset = `$${values.length}`;
   const { rows } = await pool.query(
     `SELECT b.*,
             json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS user,
@@ -237,9 +256,10 @@ export async function listAllBookings(req: AuthRequest, res: Response): Promise<
        FROM bookings b
        JOIN users u ON u.id = b.user_id
        JOIN events e ON e.id = b.event_id
+      ${where}
       ORDER BY b.booked_at DESC, b.id ASC
-      LIMIT $1 OFFSET $2`,
-    [PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
+      LIMIT ${limit} OFFSET ${offset}`,
+    values
   );
 
   res.status(200).json({
