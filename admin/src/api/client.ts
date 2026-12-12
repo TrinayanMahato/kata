@@ -88,6 +88,10 @@ export const api = {
   addSeats: (id: string, seats: number) =>
     request<{ event: Event }>(`/events/${id}/add-seats`, { method: "POST", body: { seats } }),
 
-  /** Every customer's bookings, newest first, 10 per page. */
-  allBookings: (page = 1) => request<BookingPage>(`/bookings?page=${page}`),
+  /** Every customer's bookings, newest first, 10 per page; `email` keeps only customers whose email contains it. */
+  allBookings: (page = 1, email = "") => {
+    const query = new URLSearchParams({ page: String(page) });
+    if (email) query.set("email", email);
+    return request<BookingPage>(`/bookings?${query}`);
+  },
 };
