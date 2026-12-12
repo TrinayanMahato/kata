@@ -12,7 +12,7 @@ const UPCOMING = Array.from({ length: 15 }, (_, i) => `E${String(i + 1).padStart
 const codes = (body: { events?: { event_code: string }[] }) => (body.events ?? []).map((e) => e.event_code);
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   const insert = (code: string, days: number) =>
     pool.query(
       `INSERT INTO events (event_code, name, venue, category, date_time, price, total_seats, seats_available)

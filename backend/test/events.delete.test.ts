@@ -24,7 +24,7 @@ function remove(id: string, token = adminToken) {
 }
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   const { rows } = await pool.query(
     `INSERT INTO events (event_code, name, venue, category, date_time, price, total_seats, seats_available)
      VALUES ('ROCK-1', 'Rock Night', 'City Stadium', 'concert', $1, 1500, 100, 100)

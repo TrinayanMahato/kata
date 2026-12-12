@@ -40,7 +40,7 @@ let raviBookings: string[];
 let priyaBookings: string[];
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
   const raviId = await insertUser("Ravi", "ravi@x.com");
   const priyaId = await insertUser("Priya", "Priya.Sharma@x.com");
   const { rows } = await pool.query(
