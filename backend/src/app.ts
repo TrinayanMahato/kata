@@ -3,9 +3,18 @@ import authRouter from "./routes/auth.routes";
 import eventRouter from "./routes/event.routes";
 import bookingRouter from "./routes/booking.routes";
 import contactRouter from "./routes/contact.routes";
+import { clientIp, rateLimit } from "./middleware/rateLimit";
 
 /** The Express app on its own (no database connection, no listening), so tests can use it with Supertest. */
 const app = express();
+
+// On Vercel the client IP arrives in X-Forwarded-For (Vercel overwrites it,
+// so it can't be faked); trust that one proxy hop so req.ip is the real IP.
+// Locally the header is ignored, so nobody can fake their IP with it.
+if (process.env.VERCEL) app.set("trust proxy", 1);
+
+// Every API route: at most 100 requests per IP per minute.
+app.use("/api", rateLimit({ name: "api", limit: 100, windowSeconds: 60, key: clientIp }));
 
 app.use(express.json());
 
