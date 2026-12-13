@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 import { pool } from "../utils/db";
+import { escapeLike } from "../utils/escapeLike";
 import { Event } from "../models/event.model";
 import {
   createEventSchema,
@@ -96,11 +97,6 @@ export async function listUpcomingEvents(req: Request, res: Response): Promise<v
     console.error(error);
     res.status(500).json({ message: "Server error. Please try again." });
   }
-}
-
-/** Escapes the LIKE wildcards % and _ (and the escape character itself) so they match literally. */
-export function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, "\\$&");
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
