@@ -33,25 +33,25 @@ export function Footer() {
   ];
 
   return (
-    <footer className="mt-16 bg-stone-800 text-stone-300">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
-        <div>
+    <footer className="mt-12 bg-brand-900 text-brand-100">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 md:grid-cols-4 lg:px-8">
+        <div className="col-span-2 md:col-span-1">
           <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-lg font-black text-white">K</span>
-            <span className="text-xl font-extrabold tracking-tight text-white">Kata</span>
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-600 text-sm font-black text-white">K</span>
+            <span className="text-lg font-extrabold tracking-tight text-white">Kata</span>
           </Link>
-          <p className="mt-4 text-sm leading-6 text-stone-400">
+          <p className="mt-2 max-w-xs text-sm leading-6 text-brand-200">
             Concerts, conferences, sports and theatre. Find an event, pick your seats and you're in.
           </p>
         </div>
 
         {columns.map((column) => (
           <div key={column.title}>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-white">{column.title}</h3>
-            <ul className="mt-4 space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">{column.title}</h3>
+            <ul className="mt-2 space-y-1">
               {column.links.map((link) => (
                 <li key={link.to + link.label}>
-                  <Link to={link.to} className="text-sm text-stone-400 transition hover:text-white">
+                  <Link to={link.to} className="text-sm text-brand-200 transition hover:text-white">
                     {link.label}
                   </Link>
                 </li>
@@ -60,8 +60,8 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t border-stone-700">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-stone-500 sm:flex-row sm:justify-between sm:px-6 lg:px-8">
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:justify-between sm:px-6 lg:px-8 text-brand-300">
           <p>© {new Date().getFullYear()} Kata Event Tickets. All rights reserved.</p>
           <p>Built with React, Tailwind CSS, Express and PostgreSQL.</p>
         </div>

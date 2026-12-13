@@ -8,7 +8,7 @@ const BUTTON_STYLES: Record<ButtonVariant, string> = {
   primary: "bg-brand-600 text-white hover:bg-brand-700",
   secondary: "bg-white text-stone-700 ring-1 ring-inset ring-stone-300 hover:bg-stone-50",
   /** Pale terracotta: for actions repeated many times on a page, e.g. Book on every event card. */
-  soft: "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-100",
+  soft: "bg-brand-100 text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-200",
   danger: "bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
   ghost: "text-stone-600 hover:bg-stone-100",
 };
