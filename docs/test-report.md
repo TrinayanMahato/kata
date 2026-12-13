@@ -10,7 +10,7 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 
 ## Result
 
-**262 of 262 tests passed** in 18 suites, 0 failed.
+**265 of 265 tests passed** in 19 suites, 0 failed.
 
 | Suite | Tests | Result |
 |---|---:|---|
@@ -26,6 +26,7 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 | `test/events.create.test.ts` | 15 | ✅ passed |
 | `test/events.delete.test.ts` | 10 | ✅ passed |
 | `test/events.list.test.ts` | 6 | ✅ passed |
+| `test/events.page-size.test.ts` | 3 | ✅ passed |
 | `test/events.pagination.test.ts` | 11 | ✅ passed |
 | `test/events.search.test.ts` | 20 | ✅ passed |
 | `test/events.update.test.ts` | 17 | ✅ passed |
@@ -36,10 +37,10 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 ## Coverage
 
 ```
-Statements   : 95.77% ( 634/662 )
+Statements   : 95.78% ( 637/665 )
 Branches     : 89.5% ( 179/200 )
 Functions    : 93.18% ( 41/44 )
-Lines        : 96.22% ( 587/610 )
+Lines        : 96.24% ( 589/612 )
 ```
 
 Per file (files loaded by the tests; `server.ts` and the setup scripts in `src/scripts/` are not tested):
@@ -48,14 +49,14 @@ Per file (files loaded by the tests; `server.ts` and the setup scripts in `src/s
 -----------------------------|---------|----------|---------|---------|-------------------
 File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -----------------------------|---------|----------|---------|---------|-------------------
-All files                    |   95.77 |     89.5 |   93.18 |   96.22 |                   
+All files                    |   95.78 |     89.5 |   93.18 |   96.24 |                   
  src                         |   86.95 |       50 |     100 |   90.47 |                   
   app.ts                     |   86.95 |       50 |     100 |   90.47 | 36-37             
- src/controllers             |   97.34 |    92.66 |     100 |   97.52 |                   
+ src/controllers             |   97.34 |    92.66 |     100 |   97.51 |                   
   auth.controller.ts         |     100 |    83.33 |     100 |     100 | 19,26,66,73,114   
-  booking.controller.ts      |   94.92 |    95.65 |     100 |   94.81 | 101-107,371-372   
+  booking.controller.ts      |   94.92 |    95.65 |     100 |   94.81 | 102-108,372-373   
   contact.controller.ts      |     100 |      100 |     100 |     100 |                   
-  event.controller.ts        |   99.23 |       98 |     100 |     100 | 219               
+  event.controller.ts        |   99.22 |       98 |     100 |     100 | 215               
   verification.controller.ts |   94.33 |    81.25 |     100 |   94.33 | 46-48             
  src/middleware              |     100 |    94.11 |     100 |     100 |                   
   auth.ts                    |     100 |      100 |     100 |     100 |                   
@@ -71,8 +72,9 @@ All files                    |   95.77 |     89.5 |   93.18 |   96.22 |
   booking.routes.ts          |     100 |      100 |     100 |     100 |                   
   contact.routes.ts          |     100 |      100 |     100 |     100 |                   
   event.routes.ts            |     100 |      100 |     100 |     100 |                   
- src/utils                   |   78.18 |    64.28 |   72.72 |   80.43 |                   
+ src/utils                   |   78.94 |    64.28 |      75 |   81.25 |                   
   db.ts                      |      50 |       50 |       0 |   42.85 | 11-14             
+  escapeLike.ts              |     100 |      100 |     100 |     100 |                   
   jwt.ts                     |    87.5 |       50 |     100 |     100 | 12-22             
   loginAttempts.ts           |    93.1 |      100 |     100 |      92 | 50,59             
   redis.ts                   |      50 |        0 |       0 |   57.14 | 8-10              
@@ -80,7 +82,7 @@ All files                    |   95.77 |     89.5 |   93.18 |   96.22 |
   auth.validator.ts          |     100 |      100 |     100 |     100 |                   
   booking.validator.ts       |     100 |      100 |     100 |     100 |                   
   contact.validator.ts       |     100 |      100 |     100 |     100 |                   
-  event.validator.ts         |     100 |    92.85 |     100 |     100 | 44                
+  event.validator.ts         |     100 |    92.85 |     100 |     100 | 47                
 -----------------------------|---------|----------|---------|---------|-------------------
 ```
 
@@ -292,19 +294,25 @@ All files                    |   95.77 |     89.5 |   93.18 |   96.22 |
 - ✅ GET /api/events (list upcoming events) › ignores an invalid token instead of rejecting the guest
 - ✅ GET /api/events with no upcoming events › returns an empty list, not an error
 
+### `test/events.page-size.test.ts`
+
+- ✅ Events are returned 9 per page › GET /api/events returns the 9 soonest events and says there are more
+- ✅ Events are returned 9 per page › GET /api/events?page=2 starts at the 10th event
+- ✅ Events are returned 9 per page › GET /api/events/search returns 9 matches per page
+
 ### `test/events.pagination.test.ts`
 
-- ✅ GET /api/events: 10 events per page › returns only the 10 soonest upcoming events, not all of them
-- ✅ GET /api/events: 10 events per page › returns the next events on page 2, and says there are no more
-- ✅ GET /api/events: 10 events per page › returns an empty list past the last page
-- ✅ GET /api/events: 10 events per page › rejects page=0 (400)
-- ✅ GET /api/events: 10 events per page › rejects page=-1 (400)
-- ✅ GET /api/events: 10 events per page › rejects page=1.5 (400)
-- ✅ GET /api/events: 10 events per page › rejects page=abc (400)
-- ✅ GET /api/events/search: 10 events per page › returns only the first 10 matches, not all of them
-- ✅ GET /api/events/search: 10 events per page › returns only upcoming matches when the frontend sends dateFrom = now
-- ✅ GET /api/events/search: 10 events per page › returns the remaining matches on page 2
-- ✅ GET /api/events/search: 10 events per page › rejects an invalid page (400)
+- ✅ GET /api/events: 9 events per page › returns only the 9 soonest upcoming events, not all of them
+- ✅ GET /api/events: 9 events per page › returns the next events on page 2, and says there are no more
+- ✅ GET /api/events: 9 events per page › returns an empty list past the last page
+- ✅ GET /api/events: 9 events per page › rejects page=0 (400)
+- ✅ GET /api/events: 9 events per page › rejects page=-1 (400)
+- ✅ GET /api/events: 9 events per page › rejects page=1.5 (400)
+- ✅ GET /api/events: 9 events per page › rejects page=abc (400)
+- ✅ GET /api/events/search: 9 events per page › returns only the first 9 matches, not all of them
+- ✅ GET /api/events/search: 9 events per page › returns only upcoming matches when the frontend sends dateFrom = now
+- ✅ GET /api/events/search: 9 events per page › returns the remaining matches on page 2
+- ✅ GET /api/events/search: 9 events per page › rejects an invalid page (400)
 
 ### `test/events.search.test.ts`
 
@@ -401,4 +409,3 @@ All files                    |   95.77 |     89.5 |   93.18 |   96.22 |
 - ✅ a failing database or Redis gives one generic JSON 500 › cancel booking
 - ✅ a failing database or Redis gives one generic JSON 500 › contact
 - ✅ a broken JSON body › gets a JSON 400, not Express's HTML error page
-
