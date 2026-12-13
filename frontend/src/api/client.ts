@@ -50,7 +50,7 @@ export interface SearchFilters {
   maxPrice?: string;
 }
 
-/** One page of events: the API returns 10 at a time. */
+/** One page of events: the API returns 9 at a time. */
 export interface EventPage {
   events: Event[];
   page: number;
