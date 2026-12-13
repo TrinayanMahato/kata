@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import { ApiError, api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import type { AuthUser } from "../auth/token";
+import { LoginDialog } from "../components/LoginDialog";
 import { Alert, Button, Field, PageHeader } from "../components/ui";
 
 export function About() {
@@ -32,23 +34,22 @@ export function About() {
 
 export function Contact() {
   // Name, email and user id come from the logged-in session (sessionStorage), so only the message is typed.
+  // Guests can write the message too; pressing Send asks them to log in, then sends it.
   const { user } = useAuth();
-  const location = useLocation();
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
+  const send = async (sender: AuthUser) => {
     setSending(true);
     setSent(false);
     setError(null);
     setFieldErrors({});
     try {
-      await api.sendContactMessage({ user_id: user.id, name: user.name, email: user.email, message });
+      await api.sendContactMessage({ user_id: sender.id, name: sender.name, email: sender.email, message });
       setSent(true);
       setMessage("");
     } catch (err) {
@@ -61,6 +62,12 @@ export function Contact() {
     } finally {
       setSending(false);
     }
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (user) send(user);
+    else setShowLogin(true);
   };
 
   return (
@@ -78,38 +85,42 @@ export function Contact() {
           </div>
         </dl>
       </div>
-      {user ? (
-        <form onSubmit={submit} className="space-y-4 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-stone-200">
-          {sent && <Alert kind="success">Thanks! Your message has been sent. We&apos;ll reply to {user.email}.</Alert>}
-          {error && <Alert>{error}</Alert>}
-          <p className="text-sm text-stone-600">
-            Sending as <span className="font-semibold text-stone-900">{user.name}</span> ({user.email})
-          </p>
-          <Field label="Message" error={fieldErrors.message}>
-            <textarea
-              required
-              rows={6}
-              maxLength={2000}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="block w-full rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-inset focus:ring-brand-300"
-            />
-          </Field>
-          <Button type="submit" disabled={sending}>
-            {sending ? "Sending…" : "Send message"}
-          </Button>
-        </form>
-      ) : (
-        <div className="space-y-4 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-stone-200">
-          <p className="text-sm text-stone-600">Log in to send us a message about your bookings or an event.</p>
-          <Link
-            to="/login"
-            state={{ from: location.pathname }}
-            className="inline-block font-semibold text-brand-700 underline-offset-2 hover:underline"
-          >
-            Log in to contact us
-          </Link>
-        </div>
+      <form onSubmit={submit} className="space-y-4 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-stone-200">
+        {sent && user && <Alert kind="success">Thanks! Your message has been sent. We&apos;ll reply to {user.email}.</Alert>}
+        {error && <Alert>{error}</Alert>}
+        <p className="text-sm text-stone-600">
+          {user ? (
+            <>
+              Sending as <span className="font-semibold text-stone-900">{user.name}</span> ({user.email})
+            </>
+          ) : (
+            "Write your message. We'll ask you to log in when you send it, so we know who to reply to."
+          )}
+        </p>
+        <Field label="Message" error={fieldErrors.message}>
+          <textarea
+            required
+            rows={6}
+            maxLength={2000}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className="block w-full rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-stone-300 focus:ring-2 focus:ring-inset focus:ring-brand-300"
+          />
+        </Field>
+        <Button type="submit" loading={sending}>
+          Send message
+        </Button>
+      </form>
+
+      {showLogin && (
+        <LoginDialog
+          subtitle="Log in and we'll send your message right away."
+          onClose={() => setShowLogin(false)}
+          onLoggedIn={(loggedIn) => {
+            setShowLogin(false);
+            send(loggedIn);
+          }}
+        />
       )}
     </div>
   );
