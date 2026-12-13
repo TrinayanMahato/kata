@@ -7,7 +7,7 @@ import { Sidebar } from "./Sidebar";
 /**
  * The frame of every admin page.
  * Signed in: a fixed sidebar (a slide-in drawer on smaller screens) and the page content.
- * Signed out: only the content (the sign-in screen), centred.
+ * Signed out: only the content (the sign-in screen, which fills the page).
  */
 export function Layout() {
   const { admin } = useAuth();
@@ -20,13 +20,8 @@ export function Layout() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname]);
 
-  if (!admin) {
-    return (
-      <main className="flex min-h-screen items-center justify-center px-4 py-12">
-        <Outlet />
-      </main>
-    );
-  }
+  // Signed out: the sign-in screen draws its own full-page layout.
+  if (!admin) return <Outlet />;
 
   return (
     <div className="min-h-screen">
