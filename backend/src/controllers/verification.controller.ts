@@ -8,6 +8,9 @@ import { sendCodeSchema, verifyCodeSchema } from "../validators/auth.validator";
 /** How long a code stays valid, in seconds (VERIFICATION_CODE_TTL_SECONDS in .env). */
 const CODE_TTL_SECONDS = Number(process.env.VERIFICATION_CODE_TTL_SECONDS);
 
+/** Wrong guesses allowed per code; the last one deletes the code. */
+const MAX_CODE_ATTEMPTS = 5;
+
 /** Resend API key, read once from .env. */
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 
@@ -29,6 +32,7 @@ export async function sendVerificationCode(req: Request, res: Response): Promise
     const code = randomInt(100000, 1000000).toString();
     const key = `verify:${email}`;
     await redis.set(key, code, { EX: CODE_TTL_SECONDS });
+    await redis.del(`rl:verify:${email}`); // a new code gets a fresh set of attempts
 
     const resend = new Resend(RESEND_API_KEY);
     const { error } = await resend.emails.send({
@@ -59,7 +63,7 @@ export async function sendVerificationCode(req: Request, res: Response): Promise
  * so it can't be used twice.
  *   - email or code missing/invalid  -> 400 with the errors for each field (zod)
  *   - no code stored (expired/never) -> 410 Gone, ask for a new code
- *   - code doesn't match             -> 400
+ *   - code doesn't match             -> 400 (the 5th wrong code deletes it -> 429)
  *   - match                          -> 200
  */
 export async function verifyCode(req: Request, res: Response): Promise<void> {
@@ -79,12 +83,23 @@ export async function verifyCode(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    const attemptsKey = `rl:verify:${email}`;
     if (storedCode !== code) {
+      const [attempts] = await redis
+        .multi()
+        .incr(attemptsKey)
+        .expire(attemptsKey, CODE_TTL_SECONDS, "NX")
+        .exec();
+      if (Number(attempts) >= MAX_CODE_ATTEMPTS) {
+        await redis.del([key, attemptsKey]);
+        res.status(429).json({ message: "Too many wrong codes. Please request a new code." });
+        return;
+      }
       res.status(400).json({ message: "Invalid verification code" });
       return;
     }
 
-    await redis.del(key);
+    await redis.del([key, attemptsKey]);
     res.status(200).json({ message: "Email verified" });
   } catch (error) {
     // Any failure (database, Redis, email...): log it here, answer a generic message.

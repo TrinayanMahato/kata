@@ -5,11 +5,14 @@ import { generateToken } from "../utils/jwt";
 import { z } from "zod";
 import { User, PublicUser } from "../models/user.model";
 import { loginSchema, registerSchema } from "../validators/auth.validator";
+import { clearFailedLogins, loginBlockedFor, recordFailedLogin } from "../utils/loginAttempts";
 
 /**
  * POST /api/auth/admin/login  { email, password }
  * Logs in an admin: finds an admin with this email, checks the password
  * against the stored hash, and returns a signed token.
+ * After 5 failed attempts for an email (or 20 from an IP) in 15 minutes
+ * it answers 429 with Retry-After (see utils/loginAttempts.ts).
  */
 export async function adminLogin(req: Request, res: Response): Promise<void> {
   try {
@@ -20,6 +23,14 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
     }
     const { email, password } = result.data;
 
+    const ip = req.ip ?? "unknown";
+    const waitSeconds = await loginBlockedFor("admin-login", ip, email);
+    if (waitSeconds > 0) {
+      res.set("Retry-After", String(waitSeconds));
+      res.status(429).json({ message: "Too many failed attempts. Please try again later." });
+      return;
+    }
+
     const { rows } = await pool.query<User>(
       "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'admin'",
       [email]
@@ -27,10 +38,12 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
     const admin = rows[0];
 
     if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+      await recordFailedLogin("admin-login", ip, email);
       res.status(401).json({ message: "Invalid email or password" });
       return;
     }
 
+    await clearFailedLogins("admin-login", email);
     const token = generateToken({ id: admin.id, role: admin.role });
     res.status(200).json({ token });
   } catch (error) {
@@ -45,6 +58,8 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
  * Logs in a customer: finds a customer with this email, checks the password
  * against the stored hash, and returns a signed token with the customer's
  * id, name and email: { token, user: { id, name, email } }.
+ * After 5 failed attempts for an email (or 20 from an IP) in 15 minutes
+ * it answers 429 with Retry-After (see utils/loginAttempts.ts).
  */
 export async function customerLogin(req: Request, res: Response): Promise<void> {
   try {
@@ -55,6 +70,14 @@ export async function customerLogin(req: Request, res: Response): Promise<void> 
     }
     const { email, password } = result.data;
 
+    const ip = req.ip ?? "unknown";
+    const waitSeconds = await loginBlockedFor("login", ip, email);
+    if (waitSeconds > 0) {
+      res.set("Retry-After", String(waitSeconds));
+      res.status(429).json({ message: "Too many failed attempts. Please try again later." });
+      return;
+    }
+
     const { rows } = await pool.query<User>(
       "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'user'",
       [email]
@@ -62,10 +85,12 @@ export async function customerLogin(req: Request, res: Response): Promise<void> 
     const customer = rows[0];
 
     if (!customer || !(await bcrypt.compare(password, customer.password_hash))) {
+      await recordFailedLogin("login", ip, email);
       res.status(401).json({ message: "Invalid email or password" });
       return;
     }
 
+    await clearFailedLogins("login", email);
     const token = generateToken({ id: customer.id, role: customer.role });
     res.status(200).json({ token, user: { id: customer.id, name: customer.name, email: customer.email } });
   } catch (error) {
