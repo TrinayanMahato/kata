@@ -25,8 +25,8 @@ export function hasStarted(iso: string): boolean {
 
 /** Label and (neutral) badge style for each category. */
 export const CATEGORY_STYLES: Record<Category, { badge: string; label: string }> = {
-  concert: { badge: "bg-slate-100 text-slate-700", label: "Concert" },
-  conference: { badge: "bg-slate-100 text-slate-700", label: "Conference" },
-  sports: { badge: "bg-slate-100 text-slate-700", label: "Sports" },
-  theatre: { badge: "bg-slate-100 text-slate-700", label: "Theatre" },
+  concert: { badge: "bg-rose-50 text-rose-700", label: "Concert" },
+  conference: { badge: "bg-sky-50 text-sky-700", label: "Conference" },
+  sports: { badge: "bg-emerald-50 text-emerald-700", label: "Sports" },
+  theatre: { badge: "bg-violet-50 text-violet-700", label: "Theatre" },
 };

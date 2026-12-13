@@ -43,6 +43,17 @@ export const createBookingsTable = `
       CHECK ((status = 'cancelled') = (cancelled_at IS NOT NULL))
   );
 
-  CREATE INDEX IF NOT EXISTS bookings_user_id_idx  ON bookings (user_id);
+  -- event_id: finds an event's bookings (e.g. blocking the delete of an
+  -- event that still has bookings).
   CREATE INDEX IF NOT EXISTS bookings_event_id_idx ON bookings (event_id);
+
+  -- A customer's bookings, newest first: found and ordered by one index.
+  -- It also serves any lookup by user_id alone, so it replaces the old
+  -- user_id-only index.
+  DROP INDEX IF EXISTS bookings_user_id_idx;
+  CREATE INDEX IF NOT EXISTS bookings_user_id_booked_at_idx ON bookings (user_id, booked_at DESC);
+
+  -- The admin's list of all bookings, newest first, a page at a time:
+  -- read in order from the index instead of sorting the whole table.
+  CREATE INDEX IF NOT EXISTS bookings_booked_at_idx ON bookings (booked_at DESC, id);
 `;

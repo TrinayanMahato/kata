@@ -35,7 +35,7 @@ export function SearchFilters({
   };
 
   return (
-    <form onSubmit={submit} className="mb-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <form onSubmit={submit} className="mb-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
       <div className="grid gap-4 md:grid-cols-[2fr_2fr_1fr_auto] md:items-end">
         <Field label="Event name" error={errors.name}>
           <Input placeholder="e.g. Rock Night" value={filters.name} onChange={set("name")} />
@@ -64,7 +64,7 @@ export function SearchFilters({
       </div>
 
       {showMore && (
-        <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 border-t border-stone-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="From date" error={errors.dateFrom}>
             <Input type="date" value={filters.dateFrom} onChange={set("dateFrom")} />
           </Field>
@@ -81,7 +81,7 @@ export function SearchFilters({
       )}
 
       <div className="mt-3 text-right">
-        <button type="button" onClick={clear} className="text-sm font-medium text-brand-600 hover:underline">
+        <button type="button" onClick={clear} className="text-sm font-medium text-brand-700 hover:underline">
           Clear filters
         </button>
       </div>

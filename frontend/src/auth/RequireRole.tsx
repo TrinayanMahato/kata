@@ -19,9 +19,11 @@ export function RequireRole({ roles }: { roles: Role[] }) {
   return <Outlet />;
 }
 
-/** Sends a logged-in user away from login/signup to their home page. */
+/** Sends a logged-in user away from login/signup: back to the page that sent them there, or to events. */
 export function RedirectIfLoggedIn() {
   const { role } = useAuth();
-  if (role === "user") return <Navigate to="/events" replace />;
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
+  if (role === "user") return <Navigate to={from ?? "/events"} replace />;
   return <Outlet />;
 }

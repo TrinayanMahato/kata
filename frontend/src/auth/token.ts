@@ -8,7 +8,15 @@ export interface TokenPayload {
   exp: number;
 }
 
+/** The customer's details the backend sends with the token at login and sign-up. */
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
 const STORAGE_KEY = "kata.token";
+const USER_KEY = "kata.user";
 
 /**
  * Reads the payload of a JWT without verifying it. The browser can't check
@@ -30,8 +38,24 @@ export function isExpired(payload: TokenPayload): boolean {
   return payload.exp * 1000 <= Date.now();
 }
 
+/**
+ * The token and the customer's details live in sessionStorage: they stay
+ * while the tab is open (and across reloads) and are gone when it closes.
+ */
 export const tokenStorage = {
-  get: () => localStorage.getItem(STORAGE_KEY),
-  set: (token: string) => localStorage.setItem(STORAGE_KEY, token),
-  clear: () => localStorage.removeItem(STORAGE_KEY),
+  get: () => sessionStorage.getItem(STORAGE_KEY),
+  set: (token: string) => sessionStorage.setItem(STORAGE_KEY, token),
+  clear: () => sessionStorage.removeItem(STORAGE_KEY),
+};
+
+export const userStorage = {
+  get: (): AuthUser | null => {
+    try {
+      return JSON.parse(sessionStorage.getItem(USER_KEY) ?? "null");
+    } catch {
+      return null;
+    }
+  },
+  set: (user: AuthUser) => sessionStorage.setItem(USER_KEY, JSON.stringify(user)),
+  clear: () => sessionStorage.removeItem(USER_KEY),
 };

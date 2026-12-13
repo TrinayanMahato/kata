@@ -32,7 +32,7 @@ function addSeats(eventId: string, body: object, token = adminToken) {
 }
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE bookings, events, users");
+  await pool.query("TRUNCATE contact_messages, bookings, events, users");
 });
 
 afterAll(async () => {
