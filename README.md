@@ -10,16 +10,38 @@ Customers browse upcoming concerts, conferences, sports and theatre events, sear
 | `frontend/` | Customer site (single-page app) | React 19, Tailwind CSS 4, React Router, Vite |
 | `admin/` | Admin portal (single-page app) | React 19, Tailwind CSS 4, React Router, Vite |
 
-The backend is covered by **265 automated tests (all passing, 95.78% statement coverage)**. See the [test report](#test-report).
+The backend is covered by **272 automated tests (all passing, 95.87% statement coverage)**. See the [test report](#test-report).
+
+## Live demo
+
+| App | Link |
+|---|---|
+| Customer site | **https://kata-tickets.vercel.app** |
+| Admin portal | **https://kata-admin-fawn.vercel.app** |
+| API | https://kata-api-rouge.vercel.app (for example [`/api/events`](https://kata-api-rouge.vercel.app/api/events)) |
+
+Demo logins (the same as the local [demo data](#4-create-the-tables-and-add-demo-data)):
+
+| Role | Email | Password | Where |
+|---|---|---|---|
+| Admin | `admin@kata.test` | `Test@1234` | Admin portal |
+| Customer | `ravi@kata.test` | `Test@1234` | Customer site |
+| Customer | `priya@kata.test` | `Customer@123` | Customer site |
+
+**Note:** the admin portal is designed to run only inside an organisation's network (see [decision 2](#2-two-separate-react-apps-the-customer-site-and-the-admin-portal)). This demo deploy is public so reviewers can try it, and the demo admin password is public too. A real deployment would keep the admin portal behind a VPN or internal network and use an admin created with `npm run create:admin` and a strong password.
+
+How it is hosted: [Deploy on Vercel](#deploy-on-vercel).
 
 ---
 
 ## Contents
 
+- [Live demo](#live-demo)
 - [Screenshots](#screenshots)
 - [Features](#features)
 - [Architectural decisions](#architectural-decisions)
 - [Run it locally](#run-it-locally)
+- [Deploy on Vercel](#deploy-on-vercel)
 - [Tests](#tests)
 - [Test report](#test-report)
 - [API reference](#api-reference)
@@ -81,6 +103,7 @@ The backend is covered by **265 automated tests (all passing, 95.78% statement c
 - Every request body, query and URL id is validated with zod; invalid input gets a `400` with a message per field.
 - Booking takes seats with one conditional `UPDATE` (only if enough seats are left and the event hasn't started), and cancelling locks the booking row, so seats can't be oversold or returned twice when requests arrive at the same moment.
 - Redis rate limiting on logins, sign-up, email codes and the whole API.
+- CORS: only the sites listed in `CORS_ORIGINS` (the deployed customer site and admin portal) may call the API from a browser.
 - Errors never leak details: the client gets a generic message and the error is logged on the server.
 
 ## Architectural decisions
@@ -106,6 +129,8 @@ Why keep them apart:
 - **They can be deployed separately.** Each app can be built, hosted and locked down on its own.
 
 **Note:** both apps talk to the same backend. In production, the admin API routes should also be reachable only from the internal network, for example with an IP allowlist, a separate internal deployment, or a gateway rule. Without that, they are still protected by the `admin` role check and the login rate limit.
+
+**The live demo is the exception:** the admin portal is public there so reviewers can try it (see [Live demo](#live-demo)).
 
 ### 3. Rate limiting with Redis
 
@@ -347,6 +372,48 @@ Both sites send `/api` requests to the backend through Vite's proxy, so there is
 
 ---
 
+## Deploy on Vercel
+
+The live demo runs as **three Vercel projects** from the same repository, one per folder:
+
+| Vercel project | Root directory | Preset | Address |
+|---|---|---|---|
+| `kata-api` | `backend` | Other | https://kata-api-rouge.vercel.app |
+| `kata-tickets` | `frontend` | Vite | https://kata-tickets.vercel.app |
+| `kata-admin` | `admin` | Vite | https://kata-admin-fawn.vercel.app |
+
+**Backend (`kata-api`).** On Vercel the API runs as one serverless function, `backend/api/index.ts`. `backend/vercel.json` sends every path to it, and Express still sees the original URL. The function does what `server.ts` does locally, without `app.listen`: it connects Redis once per warm instance, then hands each request to the Express app. Each instance keeps a single database connection (`max: 1` in `db.ts`). The preset is **Other**, so Vercel uses this entry point instead of guessing one.
+
+The local PostgreSQL and Redis can't be reached from Vercel, so the backend uses hosted ones, added from the project's **Storage** tab (both free plans, in the same region as the functions):
+
+- **Neon** for PostgreSQL. It sets `DATABASE_URL`.
+- **Upstash** for Redis. It sets `REDIS_URL`.
+
+The other environment variables of `kata-api`:
+
+| Variable | Value |
+|---|---|
+| `JWT_SECRET` | a new long random secret (not the local one) |
+| `JWT_EXPIRES_IN` | `1d` |
+| `CORS_ORIGINS` | `https://kata-tickets.vercel.app,https://kata-admin-fawn.vercel.app` |
+
+**Customer site and admin portal.** Each has one environment variable, read at build time:
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | `https://kata-api-rouge.vercel.app` (no trailing slash) |
+
+Locally `VITE_API_URL` is empty, so requests go to `/api` and the Vite proxy passes them to the backend. Each app's `vercel.json` serves `index.html` for every path, so opening a link such as `/events` or refreshing a page works.
+
+**Creating the tables and demo data.** `npm run db:seed` creates the tables and adds the demo data, and it is safe to run again. Run it once against the hosted database, either:
+
+- from your machine: `DATABASE_URL="<Neon connection string>" npm run db:seed` in `backend/`, or
+- on Vercel, without copying the connection string: set the backend's Build Command to `npm run db:seed`, deploy once, then clear the Build Command again (with a build command set, Vercel expects a `public/` folder and fails the deploy).
+
+**Redeploying.** A change to an environment variable only applies after a new deploy (Deployments → Create Deployment → `main`).
+
+---
+
 ## Tests
 
 The backend tests use **Jest** and **Supertest** against a real PostgreSQL test database and Redis (no mocks for the database; only the email provider is mocked, so no real emails are sent).
@@ -377,30 +444,31 @@ The two front-ends are checked by their TypeScript build (`npm run build` in `fr
 
 ## Test report
 
-**265 of 265 tests passed** in 19 suites (Jest, 13 December 2026). Full report with every test name: [`docs/test-report.md`](docs/test-report.md).
+**272 of 272 tests passed** in 20 suites (Jest, 13 December 2026). Full report with every test name: [`docs/test-report.md`](docs/test-report.md).
 
 | Suite | Tests | | Suite | Tests |
 |---|---:|---|---|---:|
-| `auth.test.ts` | 19 | | `events.delete.test.ts` | 10 |
-| `auth.validation.test.ts` | 26 | | `events.list.test.ts` | 6 |
-| `bookings.all.test.ts` | 12 | | `events.page-size.test.ts` | 3 |
-| `bookings.cancel.test.ts` | 13 | | `events.pagination.test.ts` | 11 |
-| `bookings.create.test.ts` | 19 | | `events.search.test.ts` | 20 |
-| `bookings.email-filter.test.ts` | 11 | | `events.update.test.ts` | 17 |
-| `bookings.me.test.ts` | 8 | | `indexes.test.ts` | 12 |
-| `contact.test.ts` | 17 | | `rate-limit.test.ts` | 15 |
+| `auth.test.ts` | 19 | | `events.create.test.ts` | 15 |
+| `auth.validation.test.ts` | 26 | | `events.delete.test.ts` | 10 |
+| `bookings.all.test.ts` | 12 | | `events.list.test.ts` | 6 |
+| `bookings.cancel.test.ts` | 13 | | `events.page-size.test.ts` | 3 |
+| `bookings.create.test.ts` | 19 | | `events.pagination.test.ts` | 11 |
+| `bookings.email-filter.test.ts` | 11 | | `events.search.test.ts` | 20 |
+| `bookings.me.test.ts` | 8 | | `events.update.test.ts` | 17 |
+| `contact.test.ts` | 17 | | `indexes.test.ts` | 12 |
+| `cors.test.ts` | 7 | | `rate-limit.test.ts` | 15 |
 | `events.addSeats.test.ts` | 14 | | `server-errors.test.ts` | 17 |
-| `events.create.test.ts` | 15 | | **Total** | **265** |
+| | | | **Total** | **272** |
 
 ```
-Test Suites: 19 passed, 19 total
-Tests:       265 passed, 265 total
+Test Suites: 20 passed, 20 total
+Tests:       272 passed, 272 total
 
 Coverage summary
-Statements   : 95.78% ( 637/665 )
-Branches     : 89.5% ( 179/200 )
-Functions    : 93.18% ( 41/44 )
-Lines        : 96.24% ( 589/612 )
+Statements   : 95.87% ( 650/678 )
+Branches     : 89.52% ( 188/210 )
+Functions    : 93.47% ( 43/46 )
+Lines        : 96.32% ( 602/625 )
 ```
 
 ---
@@ -478,6 +546,7 @@ All of these are enforced by the backend and covered by tests:
 - **JWT** tokens carry the user id and role; admin routes need the `admin` role, customer routes the `user` role.
 - **Validation** with zod on every body, query and id; booking, contact and event-update bodies also reject unknown fields.
 - **Generic errors.** Every handler catches its own errors and answers `500 "Server error. Please try again."`, so database or stack details never reach the client. Login answers the same `401` whether the email exists or not.
+- **CORS.** The API sends `Access-Control-Allow-Origin` only to the sites listed in `CORS_ORIGINS`, so other websites can't call it from a visitor's browser. Locally it is empty, because the Vite proxy makes the browser see a single site.
 - **Rate limiting** with Redis (fixed window: `INCR` + `EXPIRE`), keyed by the email being targeted and by the client IP:
 
   | Route | Limit |
@@ -507,12 +576,16 @@ kata/
 │   │   ├── validators/         zod schemas
 │   │   ├── utils/              db pool, Redis client, JWT, failed-login counters
 │   │   └── scripts/            db:schema, db:seed, create:admin
+│   ├── api/index.ts            Vercel entry point: connects Redis, hands each request to the app
 │   ├── test/                   Jest + Supertest suites
+│   ├── vercel.json             Sends every path to api/index.ts on Vercel
 │   └── .env.example
 ├── frontend/                   Customer site (React + Tailwind)
-│   └── src/ (pages, components, auth, api, lib)
+│   ├── src/ (pages, components, auth, api, lib)
+│   └── vercel.json             Serves index.html for every page, so links and refreshes work
 ├── admin/                      Admin portal (React + Tailwind)
-│   └── src/ (pages, components, auth, api, lib)
+│   ├── src/ (pages, components, auth, api, lib)
+│   └── vercel.json             Same page fallback as the customer site
 ├── docs/                       Test report and screenshots
 └── prompts/                    AI chat history (see My AI Usage)
 ```
