@@ -5,12 +5,13 @@ import { escapeLike } from "../utils/escapeLike";
 import { AuthRequest } from "../middleware/auth";
 import { Booking } from "../models/booking.model";
 import { Event } from "../models/event.model";
-import { eventIdSchema, PAGE_SIZE } from "../validators/event.validator";
+import { eventIdSchema } from "../validators/event.validator";
 import {
   bookTicketsSchema,
   addSeatsSchema,
   bookingIdSchema,
   listBookingsSchema,
+  BOOKINGS_PAGE_SIZE,
 } from "../validators/booking.validator";
 
 /**
@@ -258,7 +259,7 @@ export async function listAllBookings(req: AuthRequest, res: Response): Promise<
     }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-    values.push(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE);
+    values.push(BOOKINGS_PAGE_SIZE + 1, (page - 1) * BOOKINGS_PAGE_SIZE);
     const limit = `$${values.length - 1}`;
     const offset = `$${values.length}`;
     const { rows } = await pool.query(
@@ -282,10 +283,10 @@ export async function listAllBookings(req: AuthRequest, res: Response): Promise<
     );
 
     res.status(200).json({
-      bookings: rows.slice(0, PAGE_SIZE),
+      bookings: rows.slice(0, BOOKINGS_PAGE_SIZE),
       page,
-      pageSize: PAGE_SIZE,
-      hasMore: rows.length > PAGE_SIZE,
+      pageSize: BOOKINGS_PAGE_SIZE,
+      hasMore: rows.length > BOOKINGS_PAGE_SIZE,
     });
   } catch (error) {
     // Any failure (database, Redis, email...): log it here, answer a generic message.

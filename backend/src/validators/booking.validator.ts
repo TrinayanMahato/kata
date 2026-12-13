@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { optionalParam, pageParam } from "./event.validator";
 
+/** The admin's bookings list is returned 10 bookings at a time. */
+export const BOOKINGS_PAGE_SIZE = 10;
+
 /**
  * Rules for the body of POST /api/events/:id/book.
  * The customer only sends how many tickets they want. Everything else
