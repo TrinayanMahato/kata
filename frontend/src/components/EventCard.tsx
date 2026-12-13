@@ -18,8 +18,8 @@ export function EventCard({ event, footer }: { event: Event; footer?: ReactNode 
           <Badge className={style.badge}>{style.label}</Badge>
           <p className="mt-2 font-mono text-xs text-stone-400">{event.event_code}</p>
         </div>
-        <div className="w-14 shrink-0 overflow-hidden rounded-lg text-center ring-1 ring-brand-100">
-          <div className="bg-brand-50 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700">
+        <div className="w-14 shrink-0 overflow-hidden rounded-lg text-center ring-1 ring-brand-200">
+          <div className="bg-brand-500 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
             {date.toLocaleString("en-IN", { month: "short" })}
           </div>
           <div className="py-1 text-xl font-semibold leading-none text-stone-800">{date.getDate()}</div>
@@ -27,7 +27,7 @@ export function EventCard({ event, footer }: { event: Event; footer?: ReactNode 
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-lg font-semibold leading-snug text-stone-800">{event.name}</h3>
+        <h3 className="text-lg font-semibold leading-snug text-stone-900">{event.name}</h3>
         <dl className="mt-3 space-y-1.5 text-sm text-stone-600">
           <div className="flex gap-2">
             <dt className="sr-only">When</dt>
@@ -48,7 +48,7 @@ export function EventCard({ event, footer }: { event: Event; footer?: ReactNode 
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100">
             <div
-              className={`h-full rounded-full ${soldOut || fillPercent > 80 ? "bg-brand-500" : "bg-brand-300"}`}
+              className={`h-full rounded-full ${soldOut || fillPercent > 80 ? "bg-brand-600" : "bg-brand-400"}`}
               style={{ width: `${fillPercent}%` }}
             />
           </div>

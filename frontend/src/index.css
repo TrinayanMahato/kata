@@ -2,16 +2,16 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Soft terracotta (a warm brownish red), kept low in contrast. */
-  --color-brand-50: #fbf6f3;
-  --color-brand-100: #f5e9e2;
-  --color-brand-200: #ead5c9;
-  --color-brand-300: #d9b6a3;
-  --color-brand-400: #c68f7a;
-  --color-brand-500: #b0705a;
-  --color-brand-600: #9c5d48;
-  --color-brand-700: #814b39;
-  --color-brand-900: #4d2c22;
+  /* Terracotta (a warm brownish red): warmer and a little richer, still soft. */
+  --color-brand-50: #fdf4ef;
+  --color-brand-100: #fae4d8;
+  --color-brand-200: #f2c8b3;
+  --color-brand-300: #e5a487;
+  --color-brand-400: #d6815f;
+  --color-brand-500: #c46543;
+  --color-brand-600: #ad5233;
+  --color-brand-700: #8e4229;
+  --color-brand-900: #4f2618;
 }
 
 html {
