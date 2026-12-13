@@ -21,31 +21,37 @@ import {
  *   - saved                  -> 201 with the event
  */
 export async function createEvent(req: Request, res: Response): Promise<void> {
-  const result = createEventSchema.safeParse(req.body);
-  if (!result.success) {
-    res.status(400).json({
-      message: "Validation failed",
-      errors: z.flattenError(result.error).fieldErrors,
-    });
-    return;
-  }
-
-  const { eventCode, name, venue, category, dateTime, price, totalSeats } = result.data;
-
   try {
-    const { rows } = await pool.query<Event>(
-      `INSERT INTO events (event_code, name, venue, category, date_time, price, total_seats, seats_available)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
-       RETURNING *`,
-      [eventCode, name, venue, category, dateTime, price, totalSeats]
-    );
-    res.status(201).json({ event: rows[0] });
-  } catch (error) {
-    if ((error as { code?: string }).code === "23505") {
-      res.status(409).json({ message: "Event code already exists" });
+    const result = createEventSchema.safeParse(req.body);
+    if (!result.success) {
+      res.status(400).json({
+        message: "Validation failed",
+        errors: z.flattenError(result.error).fieldErrors,
+      });
       return;
     }
-    throw error;
+
+    const { eventCode, name, venue, category, dateTime, price, totalSeats } = result.data;
+
+    try {
+      const { rows } = await pool.query<Event>(
+        `INSERT INTO events (event_code, name, venue, category, date_time, price, total_seats, seats_available)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+         RETURNING *`,
+        [eventCode, name, venue, category, dateTime, price, totalSeats]
+      );
+      res.status(201).json({ event: rows[0] });
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") {
+        res.status(409).json({ message: "Event code already exists" });
+        return;
+      }
+      throw error;
+    }
+  } catch (error) {
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
   }
 }
 
@@ -69,21 +75,27 @@ function sendPage(res: Response, rows: Event[], page: number): void {
  * OFFSET), so only the rows for the requested page are ever loaded.
  */
 export async function listUpcomingEvents(req: Request, res: Response): Promise<void> {
-  const result = listEventsSchema.safeParse(req.query);
-  if (!result.success) {
-    res.status(400).json({
-      message: "Validation failed",
-      errors: z.flattenError(result.error).fieldErrors,
-    });
-    return;
-  }
+  try {
+    const result = listEventsSchema.safeParse(req.query);
+    if (!result.success) {
+      res.status(400).json({
+        message: "Validation failed",
+        errors: z.flattenError(result.error).fieldErrors,
+      });
+      return;
+    }
 
-  const { page } = result.data;
-  const { rows } = await pool.query<Event>(
-    "SELECT * FROM events WHERE date_time > NOW() ORDER BY date_time ASC, id ASC LIMIT $1 OFFSET $2",
-    [PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
-  );
-  sendPage(res, rows, page);
+    const { page } = result.data;
+    const { rows } = await pool.query<Event>(
+      "SELECT * FROM events WHERE date_time > NOW() ORDER BY date_time ASC, id ASC LIMIT $1 OFFSET $2",
+      [PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
+    );
+    sendPage(res, rows, page);
+  } catch (error) {
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
+  }
 }
 
 /** Escapes the LIKE wildcards % and _ (and the escape character itself) so they match literally. */
@@ -110,47 +122,53 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Results are sorted soonest first, 10 per page (?page=2 for the next 10).
  */
 export async function searchEvents(req: Request, res: Response): Promise<void> {
-  const result = searchEventsSchema.safeParse(req.query);
-  if (!result.success) {
-    res.status(400).json({
-      message: "Validation failed",
-      errors: z.flattenError(result.error).fieldErrors,
-    });
-    return;
+  try {
+    const result = searchEventsSchema.safeParse(req.query);
+    if (!result.success) {
+      res.status(400).json({
+        message: "Validation failed",
+        errors: z.flattenError(result.error).fieldErrors,
+      });
+      return;
+    }
+
+    const { name, venue, category, dateFrom, dateTo, minPrice, maxPrice, page } = result.data;
+    const conditions: string[] = [];
+    const values: unknown[] = [];
+
+    /** Adds one condition; "?" is replaced by the value's placeholder number. */
+    const addFilter = (condition: string, value: unknown) => {
+      values.push(value);
+      conditions.push(condition.replace("?", `$${values.length}`));
+    };
+
+    if (name) addFilter("name ILIKE ?", `%${escapeLike(name)}%`);
+    if (venue) addFilter("venue ILIKE ?", `%${escapeLike(venue)}%`);
+    if (category) addFilter("category = ?", category);
+    if (dateFrom) addFilter("date_time >= ?", new Date(dateFrom));
+    if (dateTo) {
+      const isPlainDate = /^\d{4}-\d{2}-\d{2}$/.test(dateTo);
+      if (isPlainDate) addFilter("date_time < ?", new Date(new Date(dateTo).getTime() + DAY_MS));
+      else addFilter("date_time <= ?", new Date(dateTo));
+    }
+    if (minPrice !== undefined) addFilter("price >= ?", minPrice);
+    if (maxPrice !== undefined) addFilter("price <= ?", maxPrice);
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    values.push(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE);
+    const limit = `$${values.length - 1}`;
+    const offset = `$${values.length}`;
+    const { rows } = await pool.query<Event>(
+      `SELECT * FROM events ${where} ORDER BY date_time ASC, id ASC LIMIT ${limit} OFFSET ${offset}`,
+      values
+    );
+
+    sendPage(res, rows, page);
+  } catch (error) {
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
   }
-
-  const { name, venue, category, dateFrom, dateTo, minPrice, maxPrice, page } = result.data;
-  const conditions: string[] = [];
-  const values: unknown[] = [];
-
-  /** Adds one condition; "?" is replaced by the value's placeholder number. */
-  const addFilter = (condition: string, value: unknown) => {
-    values.push(value);
-    conditions.push(condition.replace("?", `$${values.length}`));
-  };
-
-  if (name) addFilter("name ILIKE ?", `%${escapeLike(name)}%`);
-  if (venue) addFilter("venue ILIKE ?", `%${escapeLike(venue)}%`);
-  if (category) addFilter("category = ?", category);
-  if (dateFrom) addFilter("date_time >= ?", new Date(dateFrom));
-  if (dateTo) {
-    const isPlainDate = /^\d{4}-\d{2}-\d{2}$/.test(dateTo);
-    if (isPlainDate) addFilter("date_time < ?", new Date(new Date(dateTo).getTime() + DAY_MS));
-    else addFilter("date_time <= ?", new Date(dateTo));
-  }
-  if (minPrice !== undefined) addFilter("price >= ?", minPrice);
-  if (maxPrice !== undefined) addFilter("price <= ?", maxPrice);
-
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-  values.push(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE);
-  const limit = `$${values.length - 1}`;
-  const offset = `$${values.length}`;
-  const { rows } = await pool.query<Event>(
-    `SELECT * FROM events ${where} ORDER BY date_time ASC, id ASC LIMIT ${limit} OFFSET ${offset}`,
-    values
-  );
-
-  sendPage(res, rows, page);
 }
 
 /** Which database column each updatable request field writes to. */
@@ -180,58 +198,64 @@ const UPDATABLE_COLUMNS: Record<keyof UpdateEventInput, string> = {
  *   - updated                          -> 200 with the event
  */
 export async function updateEvent(req: Request, res: Response): Promise<void> {
-  const idResult = eventIdSchema.safeParse(req.params.id);
-  if (!idResult.success) {
-    res.status(400).json({ message: "Invalid event id" });
-    return;
-  }
-
-  const result = updateEventSchema.safeParse(req.body);
-  if (!result.success) {
-    const { formErrors, fieldErrors } = z.flattenError(result.error);
-    res.status(400).json({ message: "Validation failed", errors: { ...fieldErrors, ...(formErrors.length ? { body: formErrors } : {}) } });
-    return;
-  }
-
-  const assignments: string[] = [];
-  const values: unknown[] = [];
-
-  for (const [field, value] of Object.entries(result.data) as [keyof UpdateEventInput, unknown][]) {
-    if (value === undefined) continue;
-    values.push(value);
-    const placeholder = `$${values.length}`;
-    const column = UPDATABLE_COLUMNS[field];
-    assignments.push(`${column} = ${placeholder}`);
-    if (field === "totalSeats") {
-      // Keep booked seats booked: available seats change by the same amount as the total.
-      assignments.push(`seats_available = seats_available + (${placeholder} - total_seats)`);
-    }
-  }
-  assignments.push("updated_at = NOW()");
-  values.push(idResult.data);
-
   try {
-    const { rows } = await pool.query<Event>(
-      `UPDATE events SET ${assignments.join(", ")} WHERE id = $${values.length} RETURNING *`,
-      values
-    );
+    const idResult = eventIdSchema.safeParse(req.params.id);
+    if (!idResult.success) {
+      res.status(400).json({ message: "Invalid event id" });
+      return;
+    }
 
-    if (rows.length === 0) {
-      res.status(404).json({ message: "Event not found" });
+    const result = updateEventSchema.safeParse(req.body);
+    if (!result.success) {
+      const { formErrors, fieldErrors } = z.flattenError(result.error);
+      res.status(400).json({ message: "Validation failed", errors: { ...fieldErrors, ...(formErrors.length ? { body: formErrors } : {}) } });
       return;
     }
-    res.status(200).json({ event: rows[0] });
+
+    const assignments: string[] = [];
+    const values: unknown[] = [];
+
+    for (const [field, value] of Object.entries(result.data) as [keyof UpdateEventInput, unknown][]) {
+      if (value === undefined) continue;
+      values.push(value);
+      const placeholder = `$${values.length}`;
+      const column = UPDATABLE_COLUMNS[field];
+      assignments.push(`${column} = ${placeholder}`);
+      if (field === "totalSeats") {
+        // Keep booked seats booked: available seats change by the same amount as the total.
+        assignments.push(`seats_available = seats_available + (${placeholder} - total_seats)`);
+      }
+    }
+    assignments.push("updated_at = NOW()");
+    values.push(idResult.data);
+
+    try {
+      const { rows } = await pool.query<Event>(
+        `UPDATE events SET ${assignments.join(", ")} WHERE id = $${values.length} RETURNING *`,
+        values
+      );
+
+      if (rows.length === 0) {
+        res.status(404).json({ message: "Event not found" });
+        return;
+      }
+      res.status(200).json({ event: rows[0] });
+    } catch (error) {
+      const { code, constraint } = error as { code?: string; constraint?: string };
+      if (code === "23505") {
+        res.status(409).json({ message: "Event code already exists" });
+        return;
+      }
+      if (code === "23514" && constraint === "events_seats_available_check") {
+        res.status(400).json({ message: "Total seats cannot be lower than the seats already booked" });
+        return;
+      }
+      throw error;
+    }
   } catch (error) {
-    const { code, constraint } = error as { code?: string; constraint?: string };
-    if (code === "23505") {
-      res.status(409).json({ message: "Event code already exists" });
-      return;
-    }
-    if (code === "23514" && constraint === "events_seats_available_check") {
-      res.status(400).json({ message: "Total seats cannot be lower than the seats already booked" });
-      return;
-    }
-    throw error;
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
   }
 }
 
@@ -246,26 +270,32 @@ export async function updateEvent(req: Request, res: Response): Promise<void> {
  *   - deleted                -> 200 with the deleted event
  */
 export async function deleteEvent(req: Request, res: Response): Promise<void> {
-  const idResult = eventIdSchema.safeParse(req.params.id);
-  if (!idResult.success) {
-    res.status(400).json({ message: "Invalid event id" });
-    return;
-  }
-
   try {
-    const { rows } = await pool.query<Event>("DELETE FROM events WHERE id = $1 RETURNING *", [idResult.data]);
+    const idResult = eventIdSchema.safeParse(req.params.id);
+    if (!idResult.success) {
+      res.status(400).json({ message: "Invalid event id" });
+      return;
+    }
 
-    if (rows.length === 0) {
-      res.status(404).json({ message: "Event not found" });
-      return;
+    try {
+      const { rows } = await pool.query<Event>("DELETE FROM events WHERE id = $1 RETURNING *", [idResult.data]);
+
+      if (rows.length === 0) {
+        res.status(404).json({ message: "Event not found" });
+        return;
+      }
+      res.status(200).json({ message: "Event deleted", event: rows[0] });
+    } catch (error) {
+      // 23001 = RESTRICT violation: bookings still reference this event.
+      if ((error as { code?: string }).code === "23001") {
+        res.status(409).json({ message: "Event has bookings and cannot be deleted" });
+        return;
+      }
+      throw error;
     }
-    res.status(200).json({ message: "Event deleted", event: rows[0] });
   } catch (error) {
-    // 23001 = RESTRICT violation: bookings still reference this event.
-    if ((error as { code?: string }).code === "23001") {
-      res.status(409).json({ message: "Event has bookings and cannot be deleted" });
-      return;
-    }
-    throw error;
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
   }
 }
