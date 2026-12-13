@@ -18,7 +18,7 @@ function searchPage(filters: Filters, page: number): Promise<EventPage> {
 }
 
 /**
- * Upcoming events with search and filters, 10 at a time with "Load more".
+ * Upcoming events with search and filters, 9 at a time (3 rows of 3) with "Load more".
  * Public; guests are asked to log in when they try to book.
  */
 export function Events() {
@@ -80,7 +80,7 @@ export function Events() {
     loadUpcoming();
   }, [loadUpcoming]);
 
-  /** Adds the next 10 events (of the current search, or of the upcoming list) below the ones shown. */
+  /** Adds the next 9 events (of the current search, or of the upcoming list) below the ones shown. */
   const loadMore = async () => {
     setLoadingMore(true);
     setError(null);
