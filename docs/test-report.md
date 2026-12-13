@@ -10,7 +10,7 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 
 ## Result
 
-**265 of 265 tests passed** in 19 suites, 0 failed.
+**272 of 272 tests passed** in 20 suites, 0 failed.
 
 | Suite | Tests | Result |
 |---|---:|---|
@@ -22,6 +22,7 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 | `test/bookings.email-filter.test.ts` | 11 | ✅ passed |
 | `test/bookings.me.test.ts` | 8 | ✅ passed |
 | `test/contact.test.ts` | 17 | ✅ passed |
+| `test/cors.test.ts` | 7 | ✅ passed |
 | `test/events.addSeats.test.ts` | 14 | ✅ passed |
 | `test/events.create.test.ts` | 15 | ✅ passed |
 | `test/events.delete.test.ts` | 10 | ✅ passed |
@@ -37,10 +38,10 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 ## Coverage
 
 ```
-Statements   : 95.78% ( 637/665 )
-Branches     : 89.5% ( 179/200 )
-Functions    : 93.18% ( 41/44 )
-Lines        : 96.24% ( 589/612 )
+Statements   : 95.87% ( 650/678 )
+Branches     : 89.52% ( 188/210 )
+Functions    : 93.47% ( 43/46 )
+Lines        : 96.32% ( 602/625 )
 ```
 
 Per file (files loaded by the tests; `server.ts` and the setup scripts in `src/scripts/` are not tested):
@@ -49,9 +50,9 @@ Per file (files loaded by the tests; `server.ts` and the setup scripts in `src/s
 -----------------------------|---------|----------|---------|---------|-------------------
 File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -----------------------------|---------|----------|---------|---------|-------------------
-All files                    |   95.78 |     89.5 |   93.18 |   96.24 |                   
- src                         |   86.95 |       50 |     100 |   90.47 |                   
-  app.ts                     |   86.95 |       50 |     100 |   90.47 | 36-37             
+All files                    |   95.87 |    89.52 |   93.47 |   96.32 |                   
+ src                         |   91.66 |    83.33 |     100 |   94.11 |                   
+  app.ts                     |   91.66 |    83.33 |     100 |   94.11 | 62-63             
  src/controllers             |   97.34 |    92.66 |     100 |   97.51 |                   
   auth.controller.ts         |     100 |    83.33 |     100 |     100 | 19,26,66,73,114   
   booking.controller.ts      |   94.92 |    95.65 |     100 |   94.81 | 102-108,372-373   
@@ -72,8 +73,8 @@ All files                    |   95.78 |     89.5 |   93.18 |   96.24 |
   booking.routes.ts          |     100 |      100 |     100 |     100 |                   
   contact.routes.ts          |     100 |      100 |     100 |     100 |                   
   event.routes.ts            |     100 |      100 |     100 |     100 |                   
- src/utils                   |   78.94 |    64.28 |      75 |   81.25 |                   
-  db.ts                      |      50 |       50 |       0 |   42.85 | 11-14             
+ src/utils                   |   78.94 |     62.5 |      75 |   81.25 |                   
+  db.ts                      |      50 |       50 |       0 |   42.85 | 14-17             
   escapeLike.ts              |     100 |      100 |     100 |     100 |                   
   jwt.ts                     |    87.5 |       50 |     100 |     100 | 12-22             
   loginAttempts.ts           |    93.1 |      100 |     100 |      92 | 50,59             
@@ -236,6 +237,16 @@ All files                    |   95.78 |     89.5 |   93.18 |   96.24 |
 - ✅ POST /api/contact (customer sends a message) › rejects an invalid message (400)
 - ✅ POST /api/contact (customer sends a message) › rejects an invalid message (400)
 - ✅ POST /api/contact (customer sends a message) › rejects fields it does not know, e.g. created_at (400)
+
+### `test/cors.test.ts`
+
+- ✅ CORS for the deployed sites › lets https://tickets.example.com read API responses
+- ✅ CORS for the deployed sites › lets https://admin.example.com read API responses
+- ✅ CORS for the deployed sites › does not let any other site read API responses
+- ✅ CORS for the deployed sites › adds no CORS headers to requests without an Origin (same site, curl, the Vite proxy)
+- ✅ CORS for the deployed sites › answers an allowed site's preflight with 204, the methods and the Authorization header
+- ✅ CORS for the deployed sites › gives another site's preflight no CORS headers, so the browser blocks the request
+- ✅ CORS for the deployed sites › does not count preflights against the 100-per-minute API rate limit
 
 ### `test/events.addSeats.test.ts`
 
