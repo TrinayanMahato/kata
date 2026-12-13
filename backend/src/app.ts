@@ -13,6 +13,32 @@ const app = express();
 // Locally the header is ignored, so nobody can fake their IP with it.
 if (process.env.VERCEL) app.set("trust proxy", 1);
 
+/**
+ * CORS: deployed, the customer site and the admin portal are on other
+ * domains than the API. Only the sites listed in CORS_ORIGINS
+ * (comma-separated) may read responses; requests without an Origin
+ * (same site, curl, the Vite proxy) get no CORS headers. Preflights are
+ * answered here, before the rate limiter, so they are not counted.
+ */
+app.use((req, res, next) => {
+  const allowedOrigins = (process.env.CORS_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  }
+  if (req.method === "OPTIONS") {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
+
 // Every API route: at most 100 requests per IP per minute.
 app.use("/api", rateLimit({ name: "api", limit: 100, windowSeconds: 60, key: clientIp }));
 
