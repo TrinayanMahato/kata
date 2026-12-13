@@ -36,4 +36,7 @@ export const createUsersTable = `
   );
 
   CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (LOWER(email));
+
+  -- The admin's bookings search matches part of an email (ILIKE '%priya%').
+  CREATE INDEX IF NOT EXISTS users_email_trgm_idx ON users USING gin (email gin_trgm_ops);
 `;

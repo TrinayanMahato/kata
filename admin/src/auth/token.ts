@@ -30,8 +30,13 @@ export function isExpired(payload: TokenPayload): boolean {
   return payload.exp * 1000 <= Date.now();
 }
 
+/**
+ * The token lives in sessionStorage: it stays while the tab is open (and
+ * across reloads) and is gone when the tab closes, so an admin session
+ * doesn't outlive the tab on a shared computer.
+ */
 export const tokenStorage = {
-  get: () => localStorage.getItem(STORAGE_KEY),
-  set: (token: string) => localStorage.setItem(STORAGE_KEY, token),
-  clear: () => localStorage.removeItem(STORAGE_KEY),
+  get: () => sessionStorage.getItem(STORAGE_KEY),
+  set: (token: string) => sessionStorage.setItem(STORAGE_KEY, token),
+  clear: () => sessionStorage.removeItem(STORAGE_KEY),
 };
