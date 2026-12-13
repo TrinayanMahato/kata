@@ -10,7 +10,7 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 
 ## Result
 
-**250 of 250 tests passed** in 17 suites, 0 failed.
+**262 of 262 tests passed** in 18 suites, 0 failed.
 
 | Suite | Tests | Result |
 |---|---:|---|
@@ -29,16 +29,17 @@ npx jest --runInBand --coverage --collectCoverageFrom='src/**/*.ts'
 | `test/events.pagination.test.ts` | 11 | ✅ passed |
 | `test/events.search.test.ts` | 20 | ✅ passed |
 | `test/events.update.test.ts` | 17 | ✅ passed |
+| `test/indexes.test.ts` | 12 | ✅ passed |
 | `test/rate-limit.test.ts` | 15 | ✅ passed |
 | `test/server-errors.test.ts` | 17 | ✅ passed |
 
 ## Coverage
 
 ```
-Statements   : 95.75% ( 632/660 )
+Statements   : 95.77% ( 634/662 )
 Branches     : 89.5% ( 179/200 )
 Functions    : 93.18% ( 41/44 )
-Lines        : 96.21% ( 585/608 )
+Lines        : 96.22% ( 587/610 )
 ```
 
 Per file (files loaded by the tests; `server.ts` and the setup scripts in `src/scripts/` are not tested):
@@ -47,7 +48,7 @@ Per file (files loaded by the tests; `server.ts` and the setup scripts in `src/s
 -----------------------------|---------|----------|---------|---------|-------------------
 File                         | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -----------------------------|---------|----------|---------|---------|-------------------
-All files                    |   95.75 |     89.5 |   93.18 |   96.21 |                   
+All files                    |   95.77 |     89.5 |   93.18 |   96.22 |                   
  src                         |   86.95 |       50 |     100 |   90.47 |                   
   app.ts                     |   86.95 |       50 |     100 |   90.47 | 36-37             
  src/controllers             |   97.34 |    92.66 |     100 |   97.52 |                   
@@ -59,11 +60,11 @@ All files                    |   95.75 |     89.5 |   93.18 |   96.21 |
  src/middleware              |     100 |    94.11 |     100 |     100 |                   
   auth.ts                    |     100 |      100 |     100 |     100 |                   
   rateLimit.ts               |     100 |     90.9 |     100 |     100 | 5                 
- src/models                  |   92.59 |        0 |     100 |    90.9 |                   
+ src/models                  |    93.1 |        0 |     100 |   91.66 |                   
   booking.model.ts           |     100 |      100 |     100 |     100 |                   
   contact.model.ts           |     100 |      100 |     100 |     100 |                   
   event.model.ts             |     100 |      100 |     100 |     100 |                   
-  schema.ts                  |   88.23 |        0 |     100 |   88.23 | 31-32             
+  schema.ts                  |   89.47 |        0 |     100 |   89.47 | 41-42             
   user.model.ts              |     100 |      100 |     100 |     100 |                   
  src/routes                  |     100 |      100 |     100 |     100 |                   
   auth.routes.ts             |     100 |      100 |     100 |     100 |                   
@@ -347,6 +348,21 @@ All files                    |   95.75 |     89.5 |   93.18 |   96.21 |
 - ✅ PUT /api/events/:id: validation › rejects fields that cannot be set directly, like seatsAvailable
 - ✅ PUT /api/events/:id: authorization › does not let a customer update an event (403)
 - ✅ PUT /api/events/:id: authorization › does not let a request without a token update an event (401)
+
+### `test/indexes.test.ts`
+
+- ✅ Bookings indexes › has an index on booked_at (newest first) and id for the admin's bookings list
+- ✅ Bookings indexes › has an index on user_id and booked_at (newest first) for a customer's bookings
+- ✅ Bookings indexes › no longer has the user_id-only index, which the new one replaces
+- ✅ Bookings indexes › can read the admin's first page of bookings in order from the index, without sorting
+- ✅ Bookings indexes › can find a customer's bookings in order from the index, without sorting
+- ✅ Search (trigram) indexes › has the pg_trgm extension installed
+- ✅ Search (trigram) indexes › has the trigram index events_name_trgm_idx on events.name
+- ✅ Search (trigram) indexes › has the trigram index events_venue_trgm_idx on events.venue
+- ✅ Search (trigram) indexes › has the trigram index users_email_trgm_idx on users.email
+- ✅ Search (trigram) indexes › can use an index for a contains search on events.name (ILIKE '%text%')
+- ✅ Search (trigram) indexes › can use an index for a contains search on events.venue (ILIKE '%text%')
+- ✅ Search (trigram) indexes › can use an index for a contains search on users.email (ILIKE '%text%')
 
 ### `test/rate-limit.test.ts`
 
