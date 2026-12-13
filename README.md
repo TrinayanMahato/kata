@@ -10,7 +10,7 @@ Customers browse upcoming concerts, conferences, sports and theatre events, sear
 | `frontend/` | Customer site (single-page app) | React 19, Tailwind CSS 4, React Router, Vite |
 | `admin/` | Admin portal (single-page app) | React 19, Tailwind CSS 4, React Router, Vite |
 
-The backend is covered by **250 automated tests (all passing, 95.75% statement coverage)**. See the [test report](#test-report).
+The backend is covered by **262 automated tests (all passing, 95.77% statement coverage)**. See the [test report](#test-report).
 
 ---
 
@@ -377,7 +377,7 @@ The two front-ends are checked by their TypeScript build (`npm run build` in `fr
 
 ## Test report
 
-**250 of 250 tests passed** in 17 suites (Jest, 13 December 2026). Full report with every test name: [`docs/test-report.md`](docs/test-report.md).
+**262 of 262 tests passed** in 18 suites (Jest, 13 December 2026). Full report with every test name: [`docs/test-report.md`](docs/test-report.md).
 
 | Suite | Tests | | Suite | Tests |
 |---|---:|---|---|---:|
@@ -387,19 +387,20 @@ The two front-ends are checked by their TypeScript build (`npm run build` in `fr
 | `bookings.cancel.test.ts` | 13 | | `events.pagination.test.ts` | 11 |
 | `bookings.create.test.ts` | 19 | | `events.search.test.ts` | 20 |
 | `bookings.email-filter.test.ts` | 11 | | `events.update.test.ts` | 17 |
-| `bookings.me.test.ts` | 8 | | `rate-limit.test.ts` | 15 |
-| `contact.test.ts` | 17 | | `server-errors.test.ts` | 17 |
-| `events.addSeats.test.ts` | 14 | | **Total** | **250** |
+| `bookings.me.test.ts` | 8 | | `indexes.test.ts` | 12 |
+| `contact.test.ts` | 17 | | `rate-limit.test.ts` | 15 |
+| `events.addSeats.test.ts` | 14 | | `server-errors.test.ts` | 17 |
+| | | | **Total** | **262** |
 
 ```
-Test Suites: 17 passed, 17 total
-Tests:       250 passed, 250 total
+Test Suites: 18 passed, 18 total
+Tests:       262 passed, 262 total
 
 Coverage summary
-Statements   : 95.75% ( 632/660 )
+Statements   : 95.77% ( 634/662 )
 Branches     : 89.5% ( 179/200 )
 Functions    : 93.18% ( 41/44 )
-Lines        : 96.21% ( 585/608 )
+Lines        : 96.22% ( 587/610 )
 ```
 
 ---
