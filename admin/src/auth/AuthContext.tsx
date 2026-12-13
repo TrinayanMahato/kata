@@ -14,6 +14,7 @@ const AuthContext = createContext<AuthState | null>(null);
 
 /** Reads a saved token, dropping it unless it is a valid, unexpired admin token. */
 function loadAdmin(): TokenPayload | null {
+  localStorage.removeItem("kata.admin.token"); // older versions kept the token here
   const token = tokenStorage.get();
   const payload = token ? decodeToken(token) : null;
   if (!payload || payload.role !== "admin" || isExpired(payload)) {
