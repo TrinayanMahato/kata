@@ -12,26 +12,32 @@ import { loginSchema, registerSchema } from "../validators/auth.validator";
  * against the stored hash, and returns a signed token.
  */
 export async function adminLogin(req: Request, res: Response): Promise<void> {
-  const result = loginSchema.safeParse(req.body ?? {});
-  if (!result.success) {
-    res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
-    return;
+  try {
+    const result = loginSchema.safeParse(req.body ?? {});
+    if (!result.success) {
+      res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
+      return;
+    }
+    const { email, password } = result.data;
+
+    const { rows } = await pool.query<User>(
+      "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'admin'",
+      [email]
+    );
+    const admin = rows[0];
+
+    if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+      res.status(401).json({ message: "Invalid email or password" });
+      return;
+    }
+
+    const token = generateToken({ id: admin.id, role: admin.role });
+    res.status(200).json({ token });
+  } catch (error) {
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
   }
-  const { email, password } = result.data;
-
-  const { rows } = await pool.query<User>(
-    "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'admin'",
-    [email]
-  );
-  const admin = rows[0];
-
-  if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
-    res.status(401).json({ message: "Invalid email or password" });
-    return;
-  }
-
-  const token = generateToken({ id: admin.id, role: admin.role });
-  res.status(200).json({ token });
 }
 
 /**
@@ -41,26 +47,32 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
  * id, name and email: { token, user: { id, name, email } }.
  */
 export async function customerLogin(req: Request, res: Response): Promise<void> {
-  const result = loginSchema.safeParse(req.body ?? {});
-  if (!result.success) {
-    res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
-    return;
+  try {
+    const result = loginSchema.safeParse(req.body ?? {});
+    if (!result.success) {
+      res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
+      return;
+    }
+    const { email, password } = result.data;
+
+    const { rows } = await pool.query<User>(
+      "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'user'",
+      [email]
+    );
+    const customer = rows[0];
+
+    if (!customer || !(await bcrypt.compare(password, customer.password_hash))) {
+      res.status(401).json({ message: "Invalid email or password" });
+      return;
+    }
+
+    const token = generateToken({ id: customer.id, role: customer.role });
+    res.status(200).json({ token, user: { id: customer.id, name: customer.name, email: customer.email } });
+  } catch (error) {
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
   }
-  const { email, password } = result.data;
-
-  const { rows } = await pool.query<User>(
-    "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'user'",
-    [email]
-  );
-  const customer = rows[0];
-
-  if (!customer || !(await bcrypt.compare(password, customer.password_hash))) {
-    res.status(401).json({ message: "Invalid email or password" });
-    return;
-  }
-
-  const token = generateToken({ id: customer.id, role: customer.role });
-  res.status(200).json({ token, user: { id: customer.id, name: customer.name, email: customer.email } });
 }
 
 /**
@@ -73,30 +85,36 @@ export async function customerLogin(req: Request, res: Response): Promise<void> 
  *                                     so the customer is logged in straight away
  */
 export async function register(req: Request, res: Response): Promise<void> {
-  const result = registerSchema.safeParse(req.body ?? {});
-  if (!result.success) {
-    res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
-    return;
-  }
-  const { name, email, phone, password } = result.data;
-
-  const passwordHash = await bcrypt.hash(password, 10);
-
   try {
-    const { rows } = await pool.query<PublicUser>(
-      `INSERT INTO users (name, email, phone, password_hash, role)
-       VALUES ($1, LOWER($2), $3, $4, 'user')
-       RETURNING id, name, email, role`,
-      [name, email, phone, passwordHash]
-    );
-    const customer = rows[0];
-    const token = generateToken({ id: customer.id, role: customer.role });
-    res.status(201).json({ token, user: { id: customer.id, name: customer.name, email: customer.email } });
-  } catch (error) {
-    if ((error as { code?: string }).code === "23505") {
-      res.status(409).json({ message: "An account with this email already exists" });
+    const result = registerSchema.safeParse(req.body ?? {});
+    if (!result.success) {
+      res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
       return;
     }
-    throw error;
+    const { name, email, phone, password } = result.data;
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    try {
+      const { rows } = await pool.query<PublicUser>(
+        `INSERT INTO users (name, email, phone, password_hash, role)
+         VALUES ($1, LOWER($2), $3, $4, 'user')
+         RETURNING id, name, email, role`,
+        [name, email, phone, passwordHash]
+      );
+      const customer = rows[0];
+      const token = generateToken({ id: customer.id, role: customer.role });
+      res.status(201).json({ token, user: { id: customer.id, name: customer.name, email: customer.email } });
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") {
+        res.status(409).json({ message: "An account with this email already exists" });
+        return;
+      }
+      throw error;
+    }
+  } catch (error) {
+    // Any failure (database, Redis, email...): log it here, answer a generic message.
+    console.error(error);
+    res.status(500).json({ message: "Server error. Please try again." });
   }
 }
