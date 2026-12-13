@@ -46,4 +46,8 @@ export const createEventsTable = `
 
   CREATE INDEX IF NOT EXISTS events_date_time_idx ON events (date_time);
   CREATE INDEX IF NOT EXISTS events_category_idx  ON events (category);
+
+  -- Search matches part of the name or venue (ILIKE '%rock%').
+  CREATE INDEX IF NOT EXISTS events_name_trgm_idx  ON events USING gin (name gin_trgm_ops);
+  CREATE INDEX IF NOT EXISTS events_venue_trgm_idx ON events USING gin (venue gin_trgm_ops);
 `;
