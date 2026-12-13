@@ -616,7 +616,10 @@ The full, unedited chat history is in the [`prompts/`](prompts/) folder.
 
 ### How I used it
 
-- **Design discussions.** I talked through decisions with it before code was written: the database (I first picked MongoDB and switched to PostgreSQL because bookings, users and events are relational), the table design, the route list, and the branch workflow.
+I planned the work and decided what to build, in what order and how; the AI wrote the code. I discussed some architectural choices with it, but I used it as a tool, not as the one making the decisions.
+
+- **Database design first.** I always start with the database schema, then build the API on top of it, and I followed the same order here. I talked through the database with it (I picked MongoDB at first, then switched to PostgreSQL because bookings, users and events are relational) and designed the tables: users, events and bookings, with their keys, unique fields and `CHECK` rules.
+- **Then the API, one feature at a time.** Once the schema was settled, I decided the route list and the order to build it in, and the branch workflow. Each feature followed the steps below.
 - **Writing the tests first.** For each backend feature I described the behaviour and the business rules, had it write the failing test file, checked that the tests failed for the right reason, and committed them as the red step.
 - **Implementing to green.** It then wrote the controller, validator and route code until the tests passed, and I reviewed the diff before committing.
 - **Security work driven by my questions.** I asked whether every route was validated and authorised, which led to zod on the auth routes; I proposed returning a generic error from every handler instead of letting Express show its own error page; and I proposed Redis rate limiting keyed by IP, which we refined into counting by the targeted email as well as by IP, with different limits per route.
@@ -626,7 +629,8 @@ The full, unedited chat history is in the [`prompts/`](prompts/) folder.
 
 ### Reflection
 
+- **I strategised, it typed.** The plan was mine: start from the database schema, then the API, then the two front-ends, with the tests first for every backend feature. The AI saved me time writing the code, but it worked from my instructions and built only what I asked for.
 - **Faster, but only with clear instructions.** The quality of the result depended on how precisely I described the behaviour. When I stated the rules up front (status codes, who may do what), the red tests were right the first time; vague requests needed more rounds.
 - **TDD kept it honest.** Because the tests came first and had to fail before any code existed, I could check what the AI wrote instead of trusting it, and a full test run after each change caught side effects, such as a new table that broke every other test suite's clean-up.
-- **I stayed in charge of decisions.** The AI suggested options and trade-offs (rate-limit numbers, where to store the token), but choices such as the database, the storage, the generic errors and the branch workflow were mine, and I made it build only what I asked for.
+- **Architecture discussed, decisions mine.** I discussed architectural questions with it, and it suggested options and trade-offs (rate-limit numbers, where to store the token). Choices such as the database, the token storage, the generic errors and the branch workflow were mine.
 - **Review is still my job.** I read diffs before committing and checked the app in the browser, because code that compiles and passes its tests can still do the wrong thing for a user, such as a login that sent people to the wrong page afterwards.
