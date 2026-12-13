@@ -65,6 +65,10 @@ export const api = {
   signup: (body: { name: string; email: string; phone: string; password: string }) =>
     request<{ token: string; user: AuthUser }>("/auth/register", { method: "POST", body }),
 
+  // Contact us
+  sendContactMessage: (body: { user_id: string; name: string; email: string; message: string }) =>
+    request<{ contact: unknown }>("/contact", { method: "POST", body }),
+
   // Events
   upcomingEvents: (page = 1) => request<EventPage>(`/events?page=${page}`),
   searchEvents: (filters: SearchFilters, page = 1) => {
