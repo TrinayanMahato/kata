@@ -36,8 +36,11 @@ const priceParam = z.coerce
   .number({ message: "Must be a number" })
   .min(0, "Cannot be negative");
 
-/** Events are returned 10 at a time; ?page=2 gives the next 10. */
-export const PAGE_SIZE = 10;
+/**
+ * Events are returned 9 at a time (3 full rows of the customer site's
+ * 3-column grid); ?page=2 gives the next 9.
+ */
+export const PAGE_SIZE = 9;
 
 /** Which page of results to return: a whole number from 1; defaults to 1 when not given. */
 export const pageParam = z.preprocess(

@@ -27,20 +27,20 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe("GET /api/events: 10 events per page", () => {
-  it("returns only the 10 soonest upcoming events, not all of them", async () => {
+describe("GET /api/events: 9 events per page", () => {
+  it("returns only the 9 soonest upcoming events, not all of them", async () => {
     const res = await request(app).get("/api/events");
 
     expect(res.status).toBe(200);
-    expect(codes(res.body)).toEqual(UPCOMING.slice(0, 10));
-    expect(res.body).toMatchObject({ page: 1, pageSize: 10, hasMore: true });
+    expect(codes(res.body)).toEqual(UPCOMING.slice(0, 9));
+    expect(res.body).toMatchObject({ page: 1, pageSize: 9, hasMore: true });
   });
 
   it("returns the next events on page 2, and says there are no more", async () => {
     const res = await request(app).get("/api/events").query({ page: "2" });
 
     expect(res.status).toBe(200);
-    expect(codes(res.body)).toEqual(UPCOMING.slice(10));
+    expect(codes(res.body)).toEqual(UPCOMING.slice(9));
     expect(res.body).toMatchObject({ page: 2, hasMore: false });
   });
 
@@ -60,21 +60,21 @@ describe("GET /api/events: 10 events per page", () => {
   });
 });
 
-describe("GET /api/events/search: 10 events per page", () => {
-  it("returns only the first 10 matches, not all of them", async () => {
+describe("GET /api/events/search: 9 events per page", () => {
+  it("returns only the first 9 matches, not all of them", async () => {
     const res = await request(app).get("/api/events/search").query({ category: "concert" });
 
     expect(res.status).toBe(200);
     // No date filter, so the past event is a match too (it is the earliest).
-    expect(codes(res.body)).toEqual(["PAST", ...UPCOMING.slice(0, 9)]);
-    expect(res.body).toMatchObject({ page: 1, pageSize: 10, hasMore: true });
+    expect(codes(res.body)).toEqual(["PAST", ...UPCOMING.slice(0, 8)]);
+    expect(res.body).toMatchObject({ page: 1, pageSize: 9, hasMore: true });
   });
 
   it("returns only upcoming matches when the frontend sends dateFrom = now", async () => {
     const res = await request(app).get("/api/events/search").query({ dateFrom: new Date().toISOString() });
 
     expect(res.status).toBe(200);
-    expect(codes(res.body)).toEqual(UPCOMING.slice(0, 10));
+    expect(codes(res.body)).toEqual(UPCOMING.slice(0, 9));
   });
 
   it("returns the remaining matches on page 2", async () => {
@@ -83,7 +83,7 @@ describe("GET /api/events/search: 10 events per page", () => {
       .query({ dateFrom: new Date().toISOString(), page: "2" });
 
     expect(res.status).toBe(200);
-    expect(codes(res.body)).toEqual(UPCOMING.slice(10));
+    expect(codes(res.body)).toEqual(UPCOMING.slice(9));
     expect(res.body).toMatchObject({ page: 2, hasMore: false });
   });
 
