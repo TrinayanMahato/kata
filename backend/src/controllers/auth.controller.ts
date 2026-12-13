@@ -2,7 +2,9 @@ import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { pool } from "../utils/db";
 import { generateToken } from "../utils/jwt";
+import { z } from "zod";
 import { User, PublicUser } from "../models/user.model";
+import { loginSchema, registerSchema } from "../validators/auth.validator";
 
 /**
  * POST /api/auth/admin/login  { email, password }
@@ -10,11 +12,12 @@ import { User, PublicUser } from "../models/user.model";
  * against the stored hash, and returns a signed token.
  */
 export async function adminLogin(req: Request, res: Response): Promise<void> {
-  const { email, password } = req.body ?? {};
-  if (!email || !password) {
-    res.status(400).json({ message: "Email and password are required" });
+  const result = loginSchema.safeParse(req.body ?? {});
+  if (!result.success) {
+    res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
     return;
   }
+  const { email, password } = result.data;
 
   const { rows } = await pool.query<User>(
     "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'admin'",
@@ -38,11 +41,12 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
  * id, name and email: { token, user: { id, name, email } }.
  */
 export async function customerLogin(req: Request, res: Response): Promise<void> {
-  const { email, password } = req.body ?? {};
-  if (!email || !password) {
-    res.status(400).json({ message: "Email and password are required" });
+  const result = loginSchema.safeParse(req.body ?? {});
+  if (!result.success) {
+    res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
     return;
   }
+  const { email, password } = result.data;
 
   const { rows } = await pool.query<User>(
     "SELECT * FROM users WHERE LOWER(email) = LOWER($1) AND role = 'user'",
@@ -63,17 +67,18 @@ export async function customerLogin(req: Request, res: Response): Promise<void> 
  * POST /api/auth/register  { name, email, phone, password }
  * Registers a customer: hashes the password with bcrypt (only the hash
  * is stored, never the password) and saves the user with role 'user'.
- *   - a field missing              -> 400
+ *   - a field missing or invalid   -> 400 with the errors for each field (zod)
  *   - email already registered     -> 409
  *   - saved                        -> 201 with { token, user: { id, name, email } },
  *                                     so the customer is logged in straight away
  */
 export async function register(req: Request, res: Response): Promise<void> {
-  const { name, email, phone, password } = req.body ?? {};
-  if (!name || !email || !phone || !password) {
-    res.status(400).json({ message: "Name, email, phone and password are required" });
+  const result = registerSchema.safeParse(req.body ?? {});
+  if (!result.success) {
+    res.status(400).json({ message: "Validation failed", errors: z.flattenError(result.error).fieldErrors });
     return;
   }
+  const { name, email, phone, password } = result.data;
 
   const passwordHash = await bcrypt.hash(password, 10);
 
