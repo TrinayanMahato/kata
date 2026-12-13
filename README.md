@@ -10,7 +10,7 @@ Customers browse upcoming concerts, conferences, sports and theatre events, sear
 | `frontend/` | Customer site (single-page app) | React 19, Tailwind CSS 4, React Router, Vite |
 | `admin/` | Admin portal (single-page app) | React 19, Tailwind CSS 4, React Router, Vite |
 
-The backend is covered by **262 automated tests (all passing, 95.77% statement coverage)**. See the [test report](#test-report).
+The backend is covered by **265 automated tests (all passing, 95.78% statement coverage)**. See the [test report](#test-report).
 
 ---
 
@@ -62,7 +62,7 @@ The backend is covered by **262 automated tests (all passing, 95.77% statement c
 ### Customer site (`frontend/`, http://localhost:5173)
 
 - **Sign up and log in.** The token and the customer's name and email are kept in `sessionStorage`, so closing the tab logs out.
-- **Upcoming events**, 10 per page, each with its category, date, venue, price and how many seats are left.
+- **Upcoming events**, 9 per page (three full rows of the 3-column grid), each with its category, date, venue, price and how many seats are left.
 - **Search and filter** by name, venue and category; "More filters" adds a date range and a price range.
 - **Book tickets** from any event: choose how many, see the total, confirm. The button is disabled when the event is sold out or has started.
 - **My bookings**: every booking with its status and total, and a **Cancel** button on bookings that can still be cancelled.
@@ -124,7 +124,7 @@ This stops one machine from hammering the API, which is the common case. A large
 
 ### 4. Server-side pagination
 
-Event lists and the admin's booking list return one page at a time: 10 items, plus `hasMore` to say whether another page exists. The database does the work (`LIMIT`/`OFFSET`), so:
+Event lists and the admin's booking list return one page at a time (9 events, or 10 bookings), plus `hasMore` to say whether another page exists. The database does the work (`LIMIT`/`OFFSET`), so:
 
 - **Bounded cost:** a request costs the same whether there are 15 events or 150,000.
 - **Bounded responses:** neither the server nor the browser ever handles the whole table.
@@ -377,30 +377,30 @@ The two front-ends are checked by their TypeScript build (`npm run build` in `fr
 
 ## Test report
 
-**262 of 262 tests passed** in 18 suites (Jest, 13 December 2026). Full report with every test name: [`docs/test-report.md`](docs/test-report.md).
+**265 of 265 tests passed** in 19 suites (Jest, 13 December 2026). Full report with every test name: [`docs/test-report.md`](docs/test-report.md).
 
 | Suite | Tests | | Suite | Tests |
 |---|---:|---|---|---:|
-| `auth.test.ts` | 19 | | `events.create.test.ts` | 15 |
-| `auth.validation.test.ts` | 26 | | `events.delete.test.ts` | 10 |
-| `bookings.all.test.ts` | 12 | | `events.list.test.ts` | 6 |
+| `auth.test.ts` | 19 | | `events.delete.test.ts` | 10 |
+| `auth.validation.test.ts` | 26 | | `events.list.test.ts` | 6 |
+| `bookings.all.test.ts` | 12 | | `events.page-size.test.ts` | 3 |
 | `bookings.cancel.test.ts` | 13 | | `events.pagination.test.ts` | 11 |
 | `bookings.create.test.ts` | 19 | | `events.search.test.ts` | 20 |
 | `bookings.email-filter.test.ts` | 11 | | `events.update.test.ts` | 17 |
 | `bookings.me.test.ts` | 8 | | `indexes.test.ts` | 12 |
 | `contact.test.ts` | 17 | | `rate-limit.test.ts` | 15 |
 | `events.addSeats.test.ts` | 14 | | `server-errors.test.ts` | 17 |
-| | | | **Total** | **262** |
+| `events.create.test.ts` | 15 | | **Total** | **265** |
 
 ```
-Test Suites: 18 passed, 18 total
-Tests:       262 passed, 262 total
+Test Suites: 19 passed, 19 total
+Tests:       265 passed, 265 total
 
 Coverage summary
-Statements   : 95.77% ( 634/662 )
+Statements   : 95.78% ( 637/665 )
 Branches     : 89.5% ( 179/200 )
 Functions    : 93.18% ( 41/44 )
-Lines        : 96.22% ( 587/610 )
+Lines        : 96.24% ( 589/612 )
 ```
 
 ---
@@ -423,7 +423,7 @@ All routes are under `/api`. Send JSON bodies with `Content-Type: application/js
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
-| GET | `/api/events?page=1` | anyone | Upcoming events, soonest first, 10 per page. |
+| GET | `/api/events?page=1` | anyone | Upcoming events, soonest first, 9 per page. |
 | GET | `/api/events/search` | anyone | Query: `name`, `venue`, `category`, `dateFrom`, `dateTo` (dates), `minPrice`, `maxPrice`, `page`. |
 | POST | `/api/events` | admin | Body: `{ eventCode, name, venue, category, dateTime, price, totalSeats }`. `category` is one of `concert`, `conference`, `sports`, `theatre`. |
 | PUT | `/api/events/:id` | admin | Same fields as create; send the ones to change. |
