@@ -1,10 +1,10 @@
 import { Response } from "express";
 import { z } from "zod";
 import { pool } from "../utils/db";
+import { escapeLike } from "../utils/escapeLike";
 import { AuthRequest } from "../middleware/auth";
 import { Booking } from "../models/booking.model";
 import { Event } from "../models/event.model";
-import { escapeLike } from "./event.controller";
 import { eventIdSchema, PAGE_SIZE } from "../validators/event.validator";
 import {
   bookTicketsSchema,
