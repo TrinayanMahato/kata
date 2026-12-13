@@ -19,10 +19,17 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler;
 }
 
+/**
+ * Where the API is. Empty locally, so requests go to /api on this site and
+ * the Vite proxy passes them to the backend. Deployed, VITE_API_URL is the
+ * backend's address (e.g. https://kata-api.vercel.app), set at build time.
+ */
+const API_URL = import.meta.env.VITE_API_URL ?? "";
+
 /** Sends a request to the backend, adding the admin's JWT as "Authorization: Bearer <token>". */
 async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const token = tokenStorage.get();
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_URL}/api${path}`, {
     method: options.method ?? "GET",
     headers: {
       ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
